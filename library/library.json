@@ -21,6 +21,20 @@
    "prompt": "Ancient open book glowing with gentle warm golden light inside a quiet stone chamber, cinematic lighting",
    "surah": 87,
    "added": "2026-12-08"
+  },
+  "s87p2b": {
+   "file": "s87p2b.jpg",
+   "desc": "Clear winding desert path leading toward a bright horizon at dawn, peaceful minimalist lan",
+   "prompt": "Clear winding desert path leading toward a bright horizon at dawn, peaceful minimalist landscape",
+   "surah": 87,
+   "added": "2026-12-08"
+  },
+  "s87p3a": {
+   "file": "s87p3a.jpg",
+   "desc": "Grand mosque courtyard at twilight with glowing lanterns and peaceful reflection pool, ser",
+   "prompt": "Grand mosque courtyard at twilight with glowing lanterns and peaceful reflection pool, serene architecture",
+   "surah": 87,
+   "added": "2026-12-08"
   }
  }
 }
