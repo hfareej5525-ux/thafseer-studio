@@ -1,1 +1,12 @@
-{"scenes":{},"images":{}}
+{
+ "scenes": {},
+ "images": {
+  "s87p1a": {
+   "file": "s87p1a.jpg",
+   "desc": "Lush green meadow bathed in soft morning sunlight beside calm mountain slopes, serene natu",
+   "prompt": "Lush green meadow bathed in soft morning sunlight beside calm mountain slopes, serene nature photography",
+   "surah": 87,
+   "added": "2026-12-08"
+  }
+ }
+}
