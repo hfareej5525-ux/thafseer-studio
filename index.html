@@ -264,7 +264,7 @@ const clean=t=>t.replace(/ـ/g,'');
 const arNorm=t=>String(t||'').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u06E5\u06E6]/g,'').replace(/[ٱأإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ء/g,'').replace(/[^\u0621-\u064A]/g,'');
 function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
 function arSim(check,ayah){const c=arNorm(check),a=arNorm(ayah).slice(0,c.length+2);if(!c.length)return 0;let best=0;for(let L=Math.max(1,c.length-2);L<=Math.min(a.length,c.length+2);L++)best=Math.max(best,1-lev(c,a.slice(0,L))/Math.max(c.length,L));return best}
-const elemEst=x=>x.k==='rec'?x.words*0.8+0.8:words(x.text)*0.5+0.5;
+const elemEst=x=>x.k==='rec'?x.words*0.95+1.2:words(x.text)*0.5+0.5;
 const rangeTxt=P=>P.range?`${P.range.s}:${P.range.a}${P.range.b>P.range.a?'-'+P.range.b:''}`:P.hadith?`${P.hadith.book} ${P.hadith.num}`:'';
 const surahName=P=>P.name||(P.surah?'Surah '+SURAH[P.surah-1]:'');
 
@@ -340,11 +340,12 @@ function compact(arr){const o=[];let s=arr[0],p=arr[0];for(let i=1;i<=arr.length
 /* ---------- ② voice ---------- */
 const PAUSE='<long pause>',SEP=`\n${PAUSE}\n${PAUSE}\n`,SEPW=`\n${PAUSE}\n${PAUSE}\n${PAUSE}\n`;
 const TAJWEED="recite the Arabic Qur'an part exactly as written, in murattal (tartil) style, riwayah Hafs 'an 'Asim, with correct tajweed: proper makharij, madd lengths, ghunnah, idgham, ikhfa, iqlab, izhar, qalqalah and the stopping signs; slow, calm, reverent and melodious; do not translate, explain, add, repeat or skip any Arabic word";
-$('#cpStyle').onclick=()=>copy(`This script mixes Tamil narration and Arabic Qur'an passages. Read every Tamil part in clear, warm, respectful Tamil like a gentle Islamic teacher, at a calm pace, never dramatic. For every Arabic part, ${TAJWEED}. Between verses pause only briefly. At every ${PAUSE} stay completely silent for about two seconds.`);
+$('#cpStyle').onclick=()=>copy(`This script mixes Tamil narration and Arabic Qur'an passages. Read every Tamil part in clear, warm, respectful Tamil like a gentle Islamic teacher, at a calm pace, never dramatic. For every Arabic part, ${TAJWEED}. At every ${PAUSE} stay completely silent for about two seconds, and never make a long silence anywhere else (not inside a verse, not inside a sentence).`);
 async function voiceOf(P){return(await kget('v_'+P.id))||{}}
 async function loadVoice(P){CUR.V={};const v=await voiceOf(P);for(const k in v)CUR.V[k]={buf:mkBuf(v[k].x,v[k].rate),dur:v[k].x.length/v[k].rate}}
 async function chunkPlan(){const S=CUR.S,out=[];let cur=[],t=0;
- for(const [ii,it] of S.items.entries()){if(it.E.length)continue;const v=await voiceOf(it.P);for(const x of it.P.seq){if(v[x.key])continue;const e=elemEst(x)+2;if(cur.length&&t+e>110){out.push(cur);cur=[];t=0}cur.push({ii,x});t+=e}}
+ for(const [ii,it] of S.items.entries()){if(it.E.length)continue;const v=await voiceOf(it.P);if(cur.length){out.push(cur);cur=[];t=0}/* one audio per part: a mistake can never move a line into another part */
+  for(const x of it.P.seq){if(v[x.key])continue;cur.push({ii,x});t+=elemEst(x)+2}}
  if(cur.length)out.push(cur);return out}
 let RCK=0;async function renderChunks(){const my=++RCK,box=$('#chunks');const S=CUR.S;if(!S){box.textContent='';return}let tot=0,done=0;
  for(const it of S.items){if(it.E.length)continue;const v=await voiceOf(it.P);tot+=it.P.seq.length;done+=it.P.seq.filter(x=>v[x.key]).length}
@@ -353,7 +354,7 @@ let RCK=0;async function renderChunks(){const my=++RCK,box=$('#chunks');const S=
  plan.forEach((ch,ci)=>{const parts=[...new Set(ch.map(o=>S.items[o.ii].n))],inp=el('input',{type:'file',accept:'audio/*,.wav,.mp3'}),st=el('span',{class:'mut'},'');
   inp.onchange=()=>{const f=inp.files[0];inp.value='';if(f)importChunk(ch,f,st)};
   let text=ch[0].x.text;for(let k=1;k<ch.length;k++)text+=(ch[k-1].ii!==ch[k].ii?SEPW:SEP)+ch[k].x.text;
-  box.append(el('div',{class:'card',style:'background:var(--pan2)'},el('b',{},`குரல் பகுதி ${ci+1}/${plan.length}: பகுதி ${parts.join(', ')} (~${fmtT(ch.reduce((a,o)=>a+elemEst(o.x),0))})`),st,
+  box.append(el('div',{class:'card',style:'background:var(--pan2)'},el('b',{},`🎙 பகுதி ${parts.join(', ')} — ஒரே audio (${ch.length} துண்டுகள், ~${fmtT(ch.reduce((a,o)=>a+elemEst(o.x),0))})`),st,
    el('div',{class:'row'},el('button',{class:'btn',on:{click:()=>copy(text)}},'📋 Text'),el('button',{class:'btn pri',on:{click:()=>inp.click()}},'⬆ Audio ஏற்று'),inp)))})}
 async function importChunk(ch,file,st){st.className='mut';st.textContent=' பிரிக்கிறது…';
  try{const {x,rate}=await decode(file),exp=ch.map(o=>elemEst(o.x)),r=split(x,rate,ch.length,exp);
@@ -363,33 +364,48 @@ async function importChunk(ch,file,st){st.className='mut';st.textContent=' ப�
   st.className='ok';st.textContent=' ✓ சேர்க்கப்பட்டது';await loadVoice(CUR.P);build();renderChunks();refreshFlow()}catch(e){st.className='bad';st.textContent=' பிழை: '+e.message}}
 let segSrc=null;
 function playBuf(buf){try{segSrc&&segSrc.stop()}catch(e){}ac().resume();segSrc=ac().createBufferSource();segSrc.buffer=buf;segSrc.connect(ac().destination);segSrc.start()}
-function recCheck(x,v){const exp=x.words*0.8,r=v.dur/Math.max(1.5,exp);return r<0.5?'⚠ மிகக் குறுகியது — சொல் விடுபட்டிருக்கலாம்':r>1.9?'⚠ மிக நீளம் — மீண்டும் ஓதியிருக்கலாம்':''}
+function recCheck(x,v){const exp=x.words*0.95+1.2,r=v.dur/exp;return r<0.45?'⚠ மிகக் குறுகியது — கேட்டுப் பாருங்கள்':r>2.4?'⚠ மிக நீளம் — கேட்டுப் பாருங்கள்':''}
 async function okOf(P){return(await kget('ok_'+P.id))||{}}
 async function unchecked(P){const ok=await okOf(P),v=await voiceOf(P);const u=P.seq.filter(x=>x.k==='rec'&&(!v[x.key]||!ok[x.key]));if(P.word&&!ok.word)u.push({n:'சொல்'});return u}
 async function showSegs(){const box=$('#segList');box.textContent='';const P=CUR.P;if(!P)return;const ok=await okOf(P);if(CUR.P!==P)return;
  const un=await unchecked(P);$('#chkSum').textContent=un.length?`பகுதி ${P.part}: இன்னும் ${un.length} சரிபார்க்க வேண்டும்.`:`✓ பகுதி ${P.part} முழுவதும் சரிபார்க்கப்பட்டது.`;
  if(P.word){const cb=el('input',{type:'checkbox'});cb.checked=!!ok.word;cb.onchange=async()=>{const o=await okOf(P);if(cb.checked)o.word=true;else delete o.word;await kset('ok_'+P.id,o);showSegs();refreshFlow()};
   const ar=el('span',{class:'arab',style:'font-size:30px'});ar.textContent=P.word.uth;box.append(el('div',{class:'seg',style:'display:block;border:1px solid #2f6f60;border-radius:10px;padding:8px'},el('div',{class:'row'},el('b',{},'🔤 இன்றைய குர்ஆன் சொல்: '),ar,el('span',{},' — '+P.word.ta),el('label',{class:'row',style:'margin-left:auto'},cb,' ☑ சரி')),el('div',{class:'mut'},P.word.note)))}
- P.seq.forEach((x,i)=>{const v=CUR.V[x.key];const warn=v&&x.k==='rec'?recCheck(x,v):'';
+ P.seq.forEach((x,i)=>{const v=CUR.V[x.key];const warn=v&&x.k==='rec'&&!ok[x.key]?recCheck(x,v):'';const fix=fixBtns(P,x);
   if(x.k==='rec'){const ar=el('div',{class:'arab',style:'font-size:24px;line-height:1.9'});ar.textContent=x.bism?x.text:x.text+' ﴿'+arDigits(x.n)+'﴾';
    const cb=el('input',{type:'checkbox','aria-label':'சரி'});cb.checked=!!ok[x.key];cb.disabled=!v;cb.onchange=async()=>{const o=await okOf(P);if(cb.checked)o[x.key]=true;else delete o[x.key];await kset('ok_'+P.id,o);showSegs();refreshFlow()};
    box.append(el('div',{class:'seg',style:'display:block'},el('div',{class:'row'},v?el('button',{class:'btn',on:{click:()=>playBuf(v.buf)}},'▶'):el('span',{class:'mut'},'—'),
-    el('b',{},x.bism?'📖 பிஸ்மில்லாஹ்':`📖 ஆயத் ${P.surah}:${x.n}`),el('span',{class:'mut'},v?` (${v.dur.toFixed(1)} s)`:' (குரல் இல்லை)'),warn?el('span',{class:'bad'},' '+warn):'',el('label',{class:'row',style:'margin-left:auto'},cb,' ☑ சரி')),ar))}
-  else box.append(el('div',{class:'seg'},v?el('button',{class:'btn',on:{click:()=>playBuf(v.buf)}},'▶'):el('span',{class:'mut'},'—'),el('span',{},`${i+1}. ${x.text.slice(0,70)}${x.text.length>70?'…':''}`+(v?` (${v.dur.toFixed(1)} s)`:' (குரல் இல்லை)'))))})}
+    el('b',{},x.bism?'📖 பிஸ்மில்லாஹ்':`📖 ஆயத் ${P.surah}:${x.n}`),el('span',{class:'mut'},v?` (${v.dur.toFixed(1)} s)`:' (குரல் இல்லை)'),warn?el('span',{class:'bad'},' '+warn+' (சரியென்றால் ☑ அழுத்துங்கள்)'):'',el('label',{class:'row',style:'margin-left:auto'},cb,' ☑ சரி')),ar,fix))}
+  else box.append(el('div',{class:'seg',style:'display:block'},el('div',{class:'row'},v?el('button',{class:'btn',on:{click:()=>playBuf(v.buf)}},'▶'):el('span',{class:'mut'},'—'),el('span',{},`${i+1}. ${x.text.slice(0,70)}${x.text.length>70?'…':''}`+(v?` (${v.dur.toFixed(1)} s)`:' (குரல் இல்லை)'))),fix))})}
+/* fix ONE line: copy its text, make it in AI Studio, upload that single audio — no need to redo the whole part */
+function fixBtns(P,x){const inp=el('input',{type:'file',accept:'audio/*,.wav,.mp3',style:'display:none'});
+ inp.onchange=async()=>{const f=inp.files[0];inp.value='';if(!f)return;try{const {x:sm,rate}=await decode(f),r=split(sm,rate,1,[elemEst(x)]);if(!r.segs){toast('இந்த audio-வில் குரல் இல்லை');return}
+  const v=await voiceOf(P),o=await okOf(P);v[x.key]={x:x.k==='rec'?r.segs[0]:tighten(r.segs[0],rate,0.3),rate};delete o[x.key];await kset('v_'+P.id,v);await kset('ok_'+P.id,o);await loadVoice(P);build();showSegs();renderChunks();refreshFlow();toast('✓ இந்த வரியின் குரல் மாற்றப்பட்டது')}catch(e){toast('Audio படிக்க முடியவில்லை: '+e.message)}};
+ return el('details',{class:'mut',style:'margin:4px 0 0'},el('summary',{},'🔧 இந்த வரியை மட்டும் மாற்று'),el('div',{class:'row'},el('button',{class:'btn',on:{click:()=>copy(x.text)}},'📋 இந்த வரி மட்டும்'),el('button',{class:'btn pri',on:{click:()=>inp.click()}},'⬆ இதன் audio'),inp),
+  el('div',{class:'mut',style:'font-size:12px'},'AI Studio-வில் Style அப்படியே இருக்கட்டும் → இந்த வரியை Script-இல் paste → Run → Download → ⬆'))}
 $('#clearVoice').onclick=async()=>{if(!CUR.P)return;await kset('v_'+CUR.P.id,{});await kset('ok_'+CUR.P.id,{});await loadVoice(CUR.P);build();showSegs();renderChunks();refreshFlow();toast('அழிக்கப்பட்டது — ② குரல் பட்டியலில் மீண்டும் வரும்')};
 $('#ambSel').onchange=()=>build();
 
 async function decode(file){const ab=await ac().decodeAudioData(await file.arrayBuffer());const n=ab.length,ch=ab.numberOfChannels,x=new Float32Array(n);for(let c=0;c<ch;c++){const d=ab.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/ch}return{x,rate:ab.sampleRate}}
+/* Choose where to cut one long voice recording into its lines. Each cut goes near where that line should end
+   (from the length of its text) and prefers long silences, so a pause inside a sentence cannot shift a line into the next one. */
+function alignCuts(inner,rms,thr,need,ests,FR){if(!need)return[];const nf=rms.length,n=need+1;let v0=0,v1=nf-1;while(v0<nf&&rms[v0]<thr)v0++;while(v1>0&&rms[v1]<thr)v1--;
+ const E=(ests&&ests.length===n)?ests.map(v=>Math.max(0.2,+v||1)):Array(n).fill(1),tot=E.reduce((p,q)=>p+q,0),gapTot=inner.reduce((p,r)=>p+(r[1]-r[0]),0),speech=Math.max(1,(v1-v0+1)-gapTot);
+ let c=0;const want=[];for(let k=0;k<need;k++){c+=E[k];want.push(c/tot*speech)}
+ const C=inner.length,pos=new Float64Array(C),gl=new Float64Array(C);let acc=0,last=v0;
+ for(let i=0;i<C;i++){gl[i]=(inner[i][1]-inner[i][0])*FR;acc+=Math.max(0,inner[i][0]-last);pos[i]=acc;last=inner[i][1]}
+ const sig=Math.max(1.2/FR,0.3*speech/n),cost=(k,i)=>{const d=(pos[i]-want[k])/sig;return d*d-2.2*Math.min(gl[i],2.5)},INF=1e18;
+ const dp=Array.from({length:need},()=>new Float64Array(C).fill(INF)),bk=Array.from({length:need},()=>new Int32Array(C).fill(-1));
+ for(let i=0;i<C;i++)dp[0][i]=cost(0,i);
+ for(let k=1;k<need;k++){let best=INF,bi=-1;for(let i=0;i<C;i++){if(i>0&&dp[k-1][i-1]<best){best=dp[k-1][i-1];bi=i-1}if(bi>=0&&best<INF){dp[k][i]=best+cost(k,i);bk[k][i]=bi}}}
+ let bi=-1,bv=INF;for(let i=0;i<C;i++)if(dp[need-1][i]<bv){bv=dp[need-1][i];bi=i}
+ const out=[];for(let k=need-1;k>=0;k--){out.unshift(inner[bi]);bi=bk[k][bi]}return out}
 function split(x,rate,n,exp){const FS=0.02,fl=Math.max(1,Math.floor(rate*FS)),nf=Math.floor(x.length/fl),rms=new Float32Array(nf),need=n-1;
  for(let f=0;f<nf;f++){let a=0;for(let i=f*fl,e=i+fl;i<e;i++)a+=x[i]*x[i];rms[f]=Math.sqrt(a/fl)}let pk=0;for(const v of rms)pk=Math.max(pk,v);if(!pk)return{found:0,need};
  const srt=[...rms].sort((a,b)=>a-b),thr=Math.max(0.02*pk,Math.min(srt[Math.floor(srt.length*.1)]*2,0.1*pk)),minF=Math.round(0.3/FS),runs=[];let s=-1;
  for(let i=0;i<=nf;i++){const v=i<nf?rms[i]:Infinity;if(v<thr){if(s<0)s=i}else if(s>=0){if(i-s>=minF)runs.push([s,i]);s=-1}}
  const inner=runs.filter(r=>r[0]>0&&r[1]<nf),R=inner.length;if(R<need)return{found:R,need};
- let ch;if(need===0)ch=[];else{const tot=nf*FS,ex=exp||Array(n).fill(1),es=ex.reduce((a,b)=>a+b,0),T=[];let acc=0;for(let k=0;k<need;k++){acc+=ex[k];T.push(acc/es*tot)}
-  const sc=(r,k)=>3*Math.min((r[1]-r[0])*FS,3)-0.03*Math.abs((r[0]+r[1])/2*FS-T[k]),D=[...Array(need)].map(()=>new Float64Array(R).fill(-1e9)),B=[...Array(need)].map(()=>new Int32Array(R).fill(-1));
-  for(let j=0;j<R;j++)D[0][j]=sc(inner[j],0);
-  for(let k=1;k<need;k++)for(let j=k;j<R;j++){let best=-1e9,bi=-1;for(let i=k-1;i<j;i++)if(D[k-1][i]>best){best=D[k-1][i];bi=i}D[k][j]=best+sc(inner[j],k);B[k][j]=bi}
-  let j=-1,best=-1e9;for(let t=need-1;t<R;t++)if(D[need-1][t]>best){best=D[need-1][t];j=t}ch=[];for(let k=need-1;k>=0;k--){ch.unshift(inner[j]);j=B[k][j]}}
+ const ch=alignCuts(inner,rms,thr,need,exp,FS);
  const cuts=[0,...ch.map(r=>Math.floor((r[0]+r[1])/2)*fl),x.length],pad=Math.round(.08*rate),segs=[];
  for(let i=0;i<cuts.length-1;i++){const a=cuts[i],b=cuts[i+1];let v0=-1,v1=-1;for(let j=Math.floor(a/fl);j<Math.min(nf,Math.floor(b/fl));j++)if(rms[j]>=thr){if(v0<0)v0=j;v1=j}if(v0<0)return{found:R,need};segs.push(x.slice(Math.max(a,v0*fl-pad),Math.min(b,(v1+1)*fl+pad)))}
  return{segs}}
@@ -659,7 +675,8 @@ function header(c,P,s){c.save();drawLogo(c,98,112,52);c.font=`800 40px ${TAMIL}`
  const tot=P.surah&&Q.count[P.surah];if(P.range&&tot){const y=178,x0=48,x1=W-48;c.fillStyle='rgba(255,255,255,.18)';rr(c,x0,y,x1-x0,10,5);c.fill();
   let upto=P.range.a-1;if(s.k==='arabic'&&P.blocks[s.bi]&&P.blocks[s.bi].ay)upto=P.blocks[s.bi].ay.b;else{const done=CUR.TL.segs.filter(z=>z.k==='arabic'&&z.t0<=s.t0).pop();if(done&&P.blocks[done.bi]&&P.blocks[done.bi].ay)upto=P.blocks[done.bi].ay.b}
   if(s.k==='outro'||s.k==='lesson'||s.k==='gap')upto=P.range.b;c.fillStyle=GOLD;rr(c,x0,y,Math.max(10,(x1-x0)*upto/tot),10,5);c.fill();
-  c.font=`600 30px ${TAMIL}`;c.fillStyle='#e9e2cc';c.textAlign='left';c.fillText(`${surahName(P)} · ஆயத் ${Math.max(1,upto)} / ${tot}`,x0,y+42);if(P.surah>=78){c.textAlign='right';c.fillStyle=GOLD;c.fillText(`ஜுஸ்உ அம்ம பயணம் · ${P.surah-77}/37`,x1,y+42)}}
+  const lt=`${surahName(P)} · ஆயத் ${Math.max(1,upto)} / ${tot}`,rt=P.surah>=78?`ஜுஸ்உ அம்ம · ${P.surah-77}/37`:'';let fs=30;for(;fs>18;fs-=2){c.font=`600 ${fs}px ${TAMIL}`;if(c.measureText(lt).width+(rt?c.measureText(rt).width+40:0)<=x1-x0)break}
+  c.fillStyle='#e9e2cc';c.textAlign='left';c.fillText(lt,x0,y+42);if(rt){c.textAlign='right';c.fillStyle=GOLD;c.fillText(rt,x1,y+42)}}
  c.restore()}
 function frame(cv,t){const c=cv.getContext('2d'),q=cv.width/W;c.setTransform(q,0,0,q,0,0);const P=CUR.P;
  if(!P||!CUR.TL){c.fillStyle='#0b211c';c.fillRect(0,0,W,H);return}
