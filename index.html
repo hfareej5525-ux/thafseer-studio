@@ -97,15 +97,20 @@ summary{cursor:pointer;color:var(--gold);min-height:44px;display:flex;align-item
   <div class="card"><h2>படி 4 · குரல் (AI Studio)</h2>
     <ol class="guide"><li><b>🔗 AI Studio</b> அழுத்துங்கள். முதல் முறை மட்டும்: <b>📋 Style</b> → AI Studio-வில் "Style instructions" பெட்டியில் paste.</li><li>Voice: எப்போதும் ஒரே குரல் (உதா: <b>Gacrux</b>).</li><li>கீழே உள்ள ஒவ்வொரு அட்டைக்கும்: <b>📋 Text</b> → AI Studio "Script" பெட்டியில் paste → <b>Run</b> → முடிந்ததும் <b>Download</b>.</li><li>இங்கே அதே அட்டையில் <b>⬆ Audio</b> → Download folder-இல் உள்ள file. ✓ வந்ததும் அடுத்த அட்டை.</li></ol>
     <div class="row"><a href="https://aistudio.google.com/generate-speech" target="_blank" rel="noopener" class="btn" style="display:inline-flex;align-items:center;text-decoration:none">🔗 AI Studio</a><button class="btn" id="cpStyle">📋 Style</button></div>
-    <div id="vSum" class="mut"></div><div id="chunks"></div>
+    <div class="card" style="background:var(--pan2);margin:8px 0"><div class="row"><b>📖 குர்ஆன் ஓதல்:</b><select id="qariSel" aria-label="காரி"></select></div>
+     <div class="mut" id="qariSt" style="font-size:13px">காரி தேர்வு செய்தால் ஒவ்வொரு ஆயத்தின் ஓதலும் இணையத்திலிருந்து (everyayah.com) தானாக வரும் — AI Studio-வில் தமிழ் விளக்கம் மட்டும் செய்தால் போதும்.</div></div>
+     <div id="vSum" class="mut"></div><div id="chunks"></div>
   </div>
 </section>
 
 <section class="step" id="st5">
-  <div class="card"><h2>படி 5 · சரிபார்ப்பு (தஜ்வீத் தெரிந்தவர்)</h2>
-    <ol class="guide"><li>மேலே உள்ள பட்டியலில் ஒவ்வொரு பகுதியையும் தேர்ந்தெடுங்கள்.</li><li>ஒவ்வொரு 📖 ஆயத்தையும் ▶ கேளுங்கள் — அரபு உரையுடன் ஒப்பிடுங்கள் — சரி என்றால் ☑.</li><li>"இன்றைய குர்ஆன் சொல்" பொருளையும் சரிபார்த்து ☑.</li><li>தவறு என்றால்: <b>இந்தப் பகுதியின் குரலை அழி</b> → படி 4-இல் மீண்டும் செய்யுங்கள்.</li></ol>
-    <div id="chkSum" class="mut"></div><div id="segList"></div>
-    <div class="row"><button class="btn" id="clearVoice">இந்தப் பகுதியின் குரலை அழி</button></div>
+  <div class="card"><h2>படி 5 · சரிபார்ப்பு — பொருள் மாறவில்லையா?</h2>
+    <ol class="guide"><li><b>📋 சரிபார்ப்பு கேள்</b> அழுத்துங்கள் → புத்தகப் படங்களை அனுப்பிய <b>அதே Gemini chat</b>-இல் paste → அனுப்பு.</li>
+      <li>Gemini, புத்தகத்தையும் தான் எழுதியதையும் வரி வரியாக ஒப்பிட்டுச் சொல்லும். கடைசியில் <b>RESULT: OK</b> என்று வந்தால் → <b>✅ சரி</b>.</li>
+      <li><b>RESULT: CHANGES</b> என்றால்: Gemini தரும் திருத்திய script-ஐ <b>படி 2</b>-இல் paste → சரிபார் → பிறகு இங்கே மீண்டும்.</li></ol>
+    <div id="chkSum" class="mut"></div><div id="verifyBox"></div>
+    <details><summary class="mut">🔊 விரும்பினால்: ஒவ்வொரு வரியின் குரலையும் கேட்க / ஒரு வரியை மாற்ற</summary><div id="segList"></div>
+    <div class="row"><button class="btn" id="clearVoice">இந்தப் பகுதியின் குரலை அழி</button></div></details>
   </div>
 </section>
 
@@ -121,7 +126,7 @@ summary{cursor:pointer;color:var(--gold);min-height:44px;display:flex;align-item
 
 <section class="step" id="st7">
   <div class="card"><h2>படி 7 · Video-க்கள் உருவாக்குதல்</h2>
-    <ol class="guide"><li><b>🎬 எல்லா video-க்களும் உருவாக்கு</b> அழுத்துங்கள். முடியும் வரை திரையை அணைக்காதீர்கள், phone-ஐ charging-இல் வையுங்கள்.</li><li>முடிந்ததும் ஒவ்வொரு <b>⬇</b> button-ஐயும் அழுத்திச் சேமியுங்கள் (video + cover).</li></ol>
+    <ol class="guide"><li><b>🎬 எல்லா video-க்களும் உருவாக்கு</b> அழுத்துங்கள். முடியும் வரை திரையை அணைக்காதீர்கள், phone-ஐ charging-இல் வையுங்கள்.</li><li>ஒவ்வொரு பகுதிக்கும் ஒரு அட்டை வரும்: video, Facebook caption (hashtags உட்பட), pinned comment எல்லாம் ஒன்றாக.</li><li><b>📤 Facebook-க்கு Share</b> → caption தானாக copy ஆகும் → Facebook / Meta Business Suite → paste → Schedule. அல்லது <b>⬇ எல்லாம் சேமி</b>.</li></ol>
     <div class="row"><button class="btn pri" id="exAll">🎬 எல்லா video-க்களும் உருவாக்கு</button><button class="btn" id="exOne">இந்தப் பகுதி மட்டும்</button><button class="btn" id="exCover">🖼 இந்தப் பகுதியின் Cover</button></div>
     <div id="exSt" class="mut"></div><div class="row"><button class="btn" id="exStop" hidden>■ நிறுத்து</button></div>
     <div id="saves"></div>
@@ -339,15 +344,15 @@ function compact(arr){const o=[];let s=arr[0],p=arr[0];for(let i=1;i<=arr.length
 
 /* ---------- ② voice ---------- */
 const PAUSE='<long pause>',SEP=`\n${PAUSE}\n${PAUSE}\n`,SEPW=`\n${PAUSE}\n${PAUSE}\n${PAUSE}\n`;
-const TAJWEED="recite the Arabic Qur'an part exactly as written, in murattal (tartil) style, riwayah Hafs 'an 'Asim, with correct tajweed: proper makharij, madd lengths, ghunnah, idgham, ikhfa, iqlab, izhar, qalqalah and the stopping signs; slow, calm, reverent and melodious; do not translate, explain, add, repeat or skip any Arabic word";
-$('#cpStyle').onclick=()=>copy(`This script mixes Tamil narration and Arabic Qur'an passages. Read every Tamil part in clear, warm, respectful Tamil like a gentle Islamic teacher, at a calm pace, never dramatic. For every Arabic part, ${TAJWEED}. At every ${PAUSE} stay completely silent for about two seconds, and never make a long silence anywhere else (not inside a verse, not inside a sentence).`);
+const TAJWEED="recite it as a trained Qur'an reciter (qari) in calm murattal (tartil) style, riwayah Hafs 'an 'Asim. Pronounce EXACTLY the fully-vowelled Uthmani text you are given: every harakah, shaddah, sukun and tanween, nothing added, skipped, repeated or translated. Tajweed: correct makharij and sifat of every letter (heavy letters خ ص ض غ ط ق ظ full-mouthed, light letters light; clear ح ع ه ء); madd tabi'i 2 counts, madd muttasil and munfasil 4-5 counts, madd lazim 6 counts, madd 'arid at the stop 2-6 counts; ghunnah 2 counts on نّ and مّ; ikhfa, idgham (with and without ghunnah), iqlab and izhar of noon sakinah and tanween; ikhfa shafawi and idgham of meem sakinah; qalqalah on ق ط ب ج د when sakin, strongest at a stop; the lam of the name Allah heavy after fatha or damma and light after kasra; ra heavy or light by its rules. At the end of each verse stop with sukun (tanween fath becomes a long alif, ta marbuta becomes ha) and do not join one verse to the next. One steady, gentle pace, no music, no echo, no extra words";
+$('#cpStyle').onclick=()=>copy(`This script mixes Tamil narration and Arabic Qur'an verses. Two different voices of the same person: (1) For every Tamil part: clear, warm, respectful Tamil like a gentle Islamic teacher, calm pace, never dramatic. (2) For every Arabic part, switch fully into Qur'an recitation: ${TAJWEED}. At every ${PAUSE} stay completely silent for about two seconds, and never make a long silence anywhere else (not inside a verse, not inside a sentence).`);
 async function voiceOf(P){return(await kget('v_'+P.id))||{}}
 async function loadVoice(P){CUR.V={};const v=await voiceOf(P);for(const k in v)CUR.V[k]={buf:mkBuf(v[k].x,v[k].rate),dur:v[k].x.length/v[k].rate}}
 async function chunkPlan(){const S=CUR.S,out=[];let cur=[],t=0;
  for(const [ii,it] of S.items.entries()){if(it.E.length)continue;const v=await voiceOf(it.P);if(cur.length){out.push(cur);cur=[];t=0}/* one audio per part: a mistake can never move a line into another part */
   for(const x of it.P.seq){if(v[x.key])continue;cur.push({ii,x});t+=elemEst(x)+2}}
  if(cur.length)out.push(cur);return out}
-let RCK=0;async function renderChunks(){const my=++RCK,box=$('#chunks');const S=CUR.S;if(!S){box.textContent='';return}let tot=0,done=0;
+let RCK=0;async function renderChunks(){const my=++RCK,box=$('#chunks');const S=CUR.S;if(!S){box.textContent='';return}await ensureQariAll();if(my!==RCK)return;let tot=0,done=0;
  for(const it of S.items){if(it.E.length)continue;const v=await voiceOf(it.P);tot+=it.P.seq.length;done+=it.P.seq.filter(x=>v[x.key]).length}
  $('#vSum').textContent=`குரல்: ${done}/${tot} துண்டுகள் தயார்`+(done===tot&&tot?' ✓ எல்லாம் முடிந்தது — அடுத்த படிக்குச் செல்லுங்கள்':'');
  const plan=await chunkPlan();if(my!==RCK)return;box.textContent='';
@@ -362,13 +367,46 @@ async function importChunk(ch,file,st){st.className='mut';st.textContent=' ப�
   const byItem={};ch.forEach((o,i)=>{(byItem[o.ii]=byItem[o.ii]||[]).push([o.x,o.x.k==='rec'?r.segs[i]:tighten(r.segs[i],rate,0.3)])});
   for(const ii in byItem){const P=CUR.S.items[ii].P,v=await voiceOf(P),o=await okOf(P);byItem[ii].forEach(([x,seg])=>{v[x.key]={x:seg,rate};delete o[x.key]});await kset('v_'+P.id,v);await kset('ok_'+P.id,o)}
   st.className='ok';st.textContent=' ✓ சேர்க்கப்பட்டது';await loadVoice(CUR.P);build();renderChunks();refreshFlow()}catch(e){st.className='bad';st.textContent=' பிழை: '+e.message}}
+/* ---------- real reciters: every ayah's recitation is fetched automatically (everyayah.com, one mp3 per ayah) ---------- */
+const QARI=[['Alafasy_128kbps','மிஷாரி ராஷித் அல்-அஃபாஸி','Mishary Rashid Alafasy'],['Husary_128kbps','மஹ்மூத் கலீல் அல்-ஹுஸரி','Mahmoud Khalil Al-Husary'],['Minshawy_Murattal_128kbps','முஹம்மத் ஸித்தீக் அல்-மின்ஷாவி','Muhammad Siddiq Al-Minshawi'],
+ ['Abdul_Basit_Murattal_192kbps','அப்துல் பாஸித் அப்துஸ் ஸமத்','Abdul Basit Abdus Samad'],['Abdurrahmaan_As-Sudais_192kbps','அப்துர் ரஹ்மான் அஸ்-ஸுதைஸ்','Abdur-Rahman As-Sudais'],['Maher_AlMuaiqly_64kbps','மாஹிர் அல்-முஐக்லி','Maher Al-Muaiqly'],
+ ['Saood_ash-Shuraym_128kbps','ஸஊத் அஷ்-ஷுரைம்','Saud Ash-Shuraim'],['Yasser_Ad-Dussary_128kbps','யாஸிர் அத்-தவ்ஸரி','Yasser Ad-Dosari'],['ai','AI குரல் (AI Studio-வில் ஓதல்)','']];
+let QARI_ID='Alafasy_128kbps';const qariInfo=()=>QARI.find(q=>q[0]===QARI_ID)||QARI[0];
+const qariCredit=()=>QARI_ID==='ai'?'':`ஓதல்: ${qariInfo()[2]} (everyayah.com)`;
+const p3=n=>String(n).padStart(3,'0');
+async function fetchAyah(folder,su,ay){const r=await fetch(`https://everyayah.com/data/${folder}/${p3(su)}${p3(ay)}.mp3`);if(!r.ok)throw new Error('HTTP '+r.status);
+ const ab=await ac().decodeAudioData(await r.arrayBuffer()),n=ab.length,ch=ab.numberOfChannels,x=new Float32Array(n);for(let c=0;c<ch;c++){const d=ab.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/ch}
+ const t=split(x,ab.sampleRate,1,[n/ab.sampleRate]),y=t.segs?t.segs[0]:x;let pk=0;for(let i=0;i<y.length;i++)pk=Math.max(pk,Math.abs(y[i]));if(pk>0){const g=0.89/pk;for(let i=0;i<y.length;i++)y[i]*=g}return{x:y,rate:ab.sampleRate}}
+let QBUSY=null;
+async function ensureQari(P,prog){if(QARI_ID==='ai'||!P||P.type!=='quran')return{n:0,fail:0};const v=await voiceOf(P),o=await okOf(P);
+ const todo=P.seq.filter(x=>x.k==='rec'&&!(v[x.key]&&v[x.key].src===QARI_ID));let n=0,fail=0;
+ for(const x of todo){const su=x.bism?1:(P.blocks[x.bi]&&P.blocks[x.bi].ay?P.blocks[x.bi].ay.s:P.surah),ay=x.bism?1:x.n;
+  try{const a=await fetchAyah(QARI_ID,su,ay);v[x.key]={x:a.x,rate:a.rate,src:QARI_ID};o[x.key]=true;n++;prog&&prog(n,todo.length)}catch(e){fail++}}
+ if(n){await kset('v_'+P.id,v);await kset('ok_'+P.id,o)}return{n,fail}}
+async function ensureQariAll(){if(QARI_ID==='ai'||!CUR.S)return;if(QBUSY)return QBUSY;const st=$('#qariSt');
+ QBUSY=(async()=>{let tot=0,fail=0;for(const it of CUR.S.items){if(it.E.length)continue;const r=await ensureQari(it.P,(i,m)=>{st.textContent=`⬇ ${qariInfo()[1]}: பகுதி ${it.n} — ${i}/${m} ஆயத்துகள்…`});tot+=r.n;fail+=r.fail}
+  st.className=fail?'bad':'ok';st.textContent=fail?`⚠ ${fail} ஆயத்தின் ஓதல் வரவில்லை — internet-ஐச் சரிபார்த்து மீண்டும் திறங்கள் (அதுவரை அவை AI Studio பட்டியலில் இருக்கும்).`:`✓ ${qariInfo()[1]} அவர்களின் ஓதல் எல்லா ஆயத்துகளுக்கும் தயார் — கீழே தமிழ் விளக்கத்துக்கு மட்டும் AI Studio.`;
+  if(tot&&CUR.P){await loadVoice(CUR.P);build()}})();try{await QBUSY}finally{QBUSY=null}}
 let segSrc=null;
 function playBuf(buf){try{segSrc&&segSrc.stop()}catch(e){}ac().resume();segSrc=ac().createBufferSource();segSrc.buffer=buf;segSrc.connect(ac().destination);segSrc.start()}
 function recCheck(x,v){const exp=x.words*0.95+1.2,r=v.dur/exp;return r<0.45?'⚠ மிகக் குறுகியது — கேட்டுப் பாருங்கள்':r>2.4?'⚠ மிக நீளம் — கேட்டுப் பாருங்கள்':''}
 async function okOf(P){return(await kget('ok_'+P.id))||{}}
-async function unchecked(P){const ok=await okOf(P),v=await voiceOf(P);const u=P.seq.filter(x=>x.k==='rec'&&(!v[x.key]||!ok[x.key]));if(P.word&&!ok.word)u.push({n:'சொல்'});return u}
+async function unchecked(P){const ok=await okOf(P),v=await voiceOf(P);const u=P.seq.filter(x=>x.k==='rec'&&(!v[x.key]||(!ok[x.key]&&!v[x.key].src)));if(!(FLOW.verified&&FLOW.verified[P.part]))u.push({n:'பொருள்'});return u}
+const verifyPrompt=P=>`VERIFY PART ${P.part}
+Compare the script you wrote for part ${P.part} (${surahName(P)} ${rangeTxt(P)}) with the tafsir book pages I sent you in this chat.
+Check every Tamil line (CONTEXT, MEANING, INSIGHT, narration lines, LESSON, WORD):
+1. Is the meaning the same as the book? Nothing added that the book does not say, nothing important left out, no wrong ayah number.
+2. Hadith or scholar quotes: exactly as in the book (book | number | grade).
+List ONLY the lines that need a change: the line, what the book says, and the corrected line.
+If anything changes, give the COMPLETE corrected script of part ${P.part} in one code block.
+End with exactly one line: RESULT: OK  or  RESULT: CHANGES`;
+function renderVerify(){const box=$('#verifyBox');if(!box)return;box.textContent='';const P=CUR.P;if(!P)return;const ok=!!(FLOW.verified&&FLOW.verified[P.part]);
+ box.append(el('div',{class:'card',style:'background:var(--pan2)'},el('b',{},`பகுதி ${P.part}: ${P.title||''}`),
+  el('div',{class:'row'},el('button',{class:'btn pri',on:{click:()=>copy(verifyPrompt(P))}},'📋 சரிபார்ப்பு கேள் (Gemini)'),
+   ok?el('span',{class:'ok'},'✅ பொருள் சரிபார்க்கப்பட்டது'):el('button',{class:'btn',on:{click:async()=>{FLOW.verified=FLOW.verified||{};FLOW.verified[P.part]=true;await saveFlow();renderVerify();showSegs();refreshFlow()}}},'✅ Gemini: RESULT: OK — சரி')),
+  ok?el('button',{class:'btn',style:'font-size:12px',on:{click:async()=>{delete FLOW.verified[P.part];await saveFlow();renderVerify();showSegs();refreshFlow()}}},'↺ மீண்டும் சரிபார்க்க'):''))}
 async function showSegs(){const box=$('#segList');box.textContent='';const P=CUR.P;if(!P)return;const ok=await okOf(P);if(CUR.P!==P)return;
- const un=await unchecked(P);$('#chkSum').textContent=un.length?`பகுதி ${P.part}: இன்னும் ${un.length} சரிபார்க்க வேண்டும்.`:`✓ பகுதி ${P.part} முழுவதும் சரிபார்க்கப்பட்டது.`;
+ const un=await unchecked(P);renderVerify();$('#chkSum').textContent=un.length?(un.some(x=>x.n==='பொருள்')&&un.length===1?`பகுதி ${P.part}: பொருள் சரிபார்ப்பு மட்டும் மீதம்.`:`பகுதி ${P.part}: இன்னும் ${un.length} சரிபார்க்க வேண்டும்.`):`✓ பகுதி ${P.part} முழுவதும் சரிபார்க்கப்பட்டது.`;
  if(P.word){const cb=el('input',{type:'checkbox'});cb.checked=!!ok.word;cb.onchange=async()=>{const o=await okOf(P);if(cb.checked)o.word=true;else delete o.word;await kset('ok_'+P.id,o);showSegs();refreshFlow()};
   const ar=el('span',{class:'arab',style:'font-size:30px'});ar.textContent=P.word.uth;box.append(el('div',{class:'seg',style:'display:block;border:1px solid #2f6f60;border-radius:10px;padding:8px'},el('div',{class:'row'},el('b',{},'🔤 இன்றைய குர்ஆன் சொல்: '),ar,el('span',{},' — '+P.word.ta),el('label',{class:'row',style:'margin-left:auto'},cb,' ☑ சரி')),el('div',{class:'mut'},P.word.note)))}
  P.seq.forEach((x,i)=>{const v=CUR.V[x.key];const warn=v&&x.k==='rec'&&!ok[x.key]?recCheck(x,v):'';const fix=fixBtns(P,x);
@@ -710,7 +748,7 @@ function frame(cv,t){const c=cv.getContext('2d'),q=cv.width/W;c.setTransform(q,0
  case'outro':{c.textAlign='center';const lp=clamp((t-(s.t1-1))/0.9,0,1);c.globalAlpha=fa*(1-lp);drawLogo(c,W/2,H*.2,120);
   if(P.next){c.font=`700 40px ${TAMIL}`;c.fillStyle=GOLD;c.fillText('அடுத்த பகுதியில்',W/2,H*.33);c.font=`800 60px ${TAMIL}`;c.fillStyle='#fff';wrapLines(c,P.next,W*.82).slice(0,3).forEach((l,i)=>c.fillText(l,W/2,H*.4+i*78))}
   c.font=`800 54px ${TAMIL}`;c.fillStyle='#fff';c.fillText('🤲 ஒருவருக்காவது அனுப்புங்கள்',W/2,H*.585);c.font=`700 38px ${TAMIL}`;c.fillStyle=GOLD;c.fillText('நல்லதைக் காட்டுவதும் ஒரு நன்மையே',W/2,H*.625);
-  c.font=`700 40px ${TAMIL}`;c.fillStyle='#fff';c.fillText('தினமும் ஒரு பகுதி · Follow செய்யுங்கள்',W/2,H*.68);c.font=`600 32px ${TAMIL}`;c.fillStyle=GOLD;wrapLines(c,'ஆதாரம்: '+(P.source||''),W*.8).slice(0,2).forEach((l,i)=>c.fillText(l,W/2,H*.735+i*46));if(P.type==='quran'){c.font=`400 28px ${TAMIL}`;c.fillStyle='#cfd8cf';c.fillText('அரபு உரை: Tanzil Quran Text (tanzil.net)',W/2,H*.83)}
+  c.font=`700 40px ${TAMIL}`;c.fillStyle='#fff';c.fillText('தினமும் ஒரு பகுதி · Follow செய்யுங்கள்',W/2,H*.68);c.font=`600 32px ${TAMIL}`;c.fillStyle=GOLD;wrapLines(c,'ஆதாரம்: '+(P.source||''),W*.8).slice(0,2).forEach((l,i)=>c.fillText(l,W/2,H*.735+i*46));if(P.type==='quran'){c.font=`400 28px ${TAMIL}`;c.fillStyle='#cfd8cf';c.fillText('அரபு உரை: Tanzil Quran Text (tanzil.net)',W/2,H*.83);if(qariCredit())c.fillText(qariCredit(),W/2,H*.83+40)}
   if(lp>0){c.globalAlpha=lp;const h0=CUR.TL.segs[0];tamilBlock(c,h0.x.text,H*.48,96,'#fff',h0.t0+0.01,h0,{vis:true})}break}}
  c.restore()}
 function draw(t){frame($('#cv'),t);if(CUR.TL)$('#tLbl').textContent=fmtT(t)+' / '+fmtT(CUR.TL.dur)}
@@ -749,10 +787,10 @@ async function renderPart(q){await document.fonts.ready;const cv=document.create
  const r=recorder(cv,q<1?5e6:8e6),iv=setInterval(()=>{if(PL.on){$('#exSt').textContent=`உருவாக்குகிறது: பகுதி ${CUR.P.part} · ${fmtT(PL.t)} / ${fmtT(CUR.TL.dur)}`;draw(PL.t)}},500);
  await playUntilEnd(t=>frame(cv,t));clearInterval(iv);r.stop();return r.done}
 const partName=(P,ext)=>`${safe(surahName(P))} ${P.part} - ${safe(P.title)}.${ext}`;
-async function gate(P){const u=await unchecked(P);if(u.length){$('#exSt').innerHTML='';$('#exSt').append(el('span',{class:'bad'},`பகுதி ${P.part}: ${u.length} ஆயத் ஓதுதல் இன்னும் ☑ சரிபார்க்கப்படவில்லை (${u.map(x=>x.n==='சொல்'?'குர்ஆன் சொல்':x.n?P.surah+':'+x.n:'பிஸ்மில்லாஹ்').join(', ')}). படி 5 → கேட்டு ☑ செய்யுங்கள்.`));return false}return true}
-$('#exOne').onclick=async()=>{if(!CUR.P)return toast('முதலில் Script');if(!(await gate(CUR.P)))return;busy(true);CANCEL=false;try{const v=await renderPart(+$('#qSel').value);addSave('பகுதி '+CUR.P.part,partName(CUR.P,v.ext),v,CUR.P.part);$('#exSt').textContent='✓ தயார் — கீழே சேமியுங்கள்.'}catch(e){$('#exSt').textContent=e.message}busy(false)};
+async function gate(P){const u=await unchecked(P);if(u.length){$('#exSt').innerHTML='';$('#exSt').append(el('span',{class:'bad'},`பகுதி ${P.part}: இன்னும் சரிபார்க்கவில்லை (${u.map(x=>x.n==='பொருள்'?'பொருள் — Gemini சரிபார்ப்பு':x.n?P.surah+':'+x.n+' ஓதல்':'பிஸ்மில்லாஹ்').join(', ')}). படி 5-க்குச் செல்லுங்கள்.`));return false}return true}
+$('#exOne').onclick=async()=>{if(!CUR.P)return toast('முதலில் Script');if(!(await gate(CUR.P)))return;busy(true);CANCEL=false;try{const v=await renderPart(+$('#qSel').value);$('#saves').prepend(packCard(CUR.P,CUR.S,v,partName(CUR.P,v.ext),await coverBlob(CUR.P).catch(()=>null)));$('#exSt').textContent='✓ தயார் — கீழே சேமியுங்கள்.'}catch(e){$('#exSt').textContent=e.message}busy(false)};
 $('#exAll').onclick=async()=>{if(!CUR.S)return;busy(true);CANCEL=false;const q=+$('#qSel').value;
- for(let i=0;i<CUR.S.items.length&&!CANCEL;i++){if(CUR.S.items[i].E.length)continue;if((await unchecked(CUR.S.items[i].P)).length){$('#saves').append(el('p',{class:'warn'},`பகுதி ${CUR.S.items[i].n}: ஓதுதல் ☑ சரிபார்க்கப்படவில்லை — தவிர்க்கப்பட்டது`));continue}await selectPart(i);try{const v=await renderPart(q);if(!CANCEL){addSave('பகுதி '+CUR.P.part+' video',partName(CUR.P,v.ext),v,CUR.P.part);const cb=await coverBlob(CUR.P);addSave('பகுதி '+CUR.P.part+' cover',`${safe(surahName(CUR.P))} ${CUR.P.part} cover.png`,{blob:cb})}}catch(e){$('#saves').append(el('p',{class:'bad'},`பகுதி ${CUR.P.part}: ${e.message}`))}}
+ for(let i=0;i<CUR.S.items.length&&!CANCEL;i++){if(CUR.S.items[i].E.length)continue;if((await unchecked(CUR.S.items[i].P)).length){$('#saves').append(el('p',{class:'warn'},`பகுதி ${CUR.S.items[i].n}: படி 5 சரிபார்ப்பு முடியவில்லை — தவிர்க்கப்பட்டது`));continue}await selectPart(i);try{const v=await renderPart(q);if(!CANCEL){const cb=await coverBlob(CUR.P).catch(()=>null);$('#saves').append(packCard(CUR.P,CUR.S,v,partName(CUR.P,v.ext),cb))}}catch(e){$('#saves').append(el('p',{class:'bad'},`பகுதி ${CUR.P.part}: ${e.message}`))}}
  $('#exSt').textContent=CANCEL?'நிறுத்தப்பட்டது.':'✓ எல்லாப் பகுதிகளும் தயார் — ஒவ்வொன்றையும் ⬇ சேமியுங்கள்.';busy(false)};
 let CHAPTERS=null;
 $('#exFull').onclick=async()=>{const S=CUR.S;if(!S)return;const items=S.items.filter(it=>!it.E.length);if(!items.length)return;for(const it of items)if(!(await gate(it.P)))return;
@@ -820,6 +858,25 @@ function tipsCard(){const L=['ஒவ்வொரு நாளும் ஒரே
  return el('div',{class:'card'},el('h2',{},'📈 பார்வையாளர்களை அதிகரிக்க'),el('ol',{class:'guide'},...L.map(x=>el('li',{},x))))}
 
 /* ---------- ④ publish ---------- */
+function pubTexts(P,S){const name=surahName(P),r=rangeTxt(P),tot=P.surah&&Q.count[P.surah],ay=P.range?`ஆயத் ${P.range.a}–${P.range.b}`:'';
+ const base=['ThafseerTamil','QuranTamil','தஃப்ஸீர்','குர்ஆன்'],tags=[...new Set([...base,...P.tags.map(t=>t.replace(/\s+/g,''))])].map(t=>'#'+t).join(' ');
+ let title=`${P.title} | ${name} ${r}${S.total>1?' | பகுதி '+P.part:''}`;if(title.length>92)title=`${P.title} | ${name} ${r}`;
+ return{name,ay,tot,tags,
+  fb:`${P.hook}\n\n${P.caption||''}\n${P.ask?'💬 '+P.ask+'\n':''}📖 ${name} ${ay} · பகுதி ${P.part}/${S.total}\n🤲 உங்கள் குடும்ப WhatsApp group-க்கு அனுப்புங்கள் — நல்லதைக் காட்டுவதும் நன்மையே.\n${LINKS.yt?'▶ YouTube-இல் எல்லாப் பகுதிகளும்: '+LINKS.yt+'\n':''}ஆதாரம்: ${P.source||''}${qariCredit()?'\n'+qariCredit():''}\n\n${tags} #reels`,
+  pin:pinText(P,S),ytTitle:`${title} #shorts`.slice(0,100),
+  ytDesc:`${P.hook}\n${P.caption||''}\n\n📖 ${name} (Surah ${P.surah?SURAH[P.surah-1]:''}) ${ay}${tot?' / '+tot:''} · பகுதி ${P.part}/${S.total}\n${P.next?'அடுத்த பகுதி: '+P.next+'\n':''}${P.ask?'💬 '+P.ask+'\n':''}🤲 பயனுள்ளதாக இருந்தால் ஒருவருக்காவது அனுப்புங்கள் — நல்லதைக் காட்டுவதும் நன்மையே.\n${LINKS.fb?'📘 Facebook: '+LINKS.fb+'\n':''}${LINKS.yt?'🔔 எல்லாப் பகுதிகளும்: '+LINKS.yt+'\n':''}ஆதாரம்: ${P.source||''}\nஅரபு உரை: Tanzil Quran Text (tanzil.net)${qariCredit()?'\n'+qariCredit():''}\n\n${tags} #shorts`}}
+/* one card per finished video: the video + everything to paste, together */
+function packCard(P,S,v,name,coverBlob){const T=pubTexts(P,S),st=el('span',{class:'mut'},''),file=new File([v.blob],name,{type:v.blob.type});
+ const box=(lbl,val)=>el('div',{style:'margin-top:8px'},el('div',{class:'row'},el('b',{},lbl),el('button',{class:'btn',on:{click:()=>copy(val)}},'📋 Copy')),el('div',{class:'copybox'},val));
+ const share=async()=>{await copy(T.fb);toast('Caption copy ஆனது — Facebook-இல் paste செய்யுங்கள்');try{if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file]});else toast('இந்த phone-இல் நேரடி share இல்லை — ⬇ சேமித்து Meta Business Suite-இல் ஏற்றுங்கள்')}catch(e){}};
+ const saveAll=async()=>{if(await saveFile(name,v.blob,st)){FLOW.saved[P.part]=true;await saveFlow();refreshFlow();
+  await saveFile(name.replace(/\.[a-z0-9]+$/,'')+' - caption.txt',new Blob([`FACEBOOK CAPTION\n================\n${T.fb}\n\nPINNED COMMENT\n==============\n${T.pin}\n\nYOUTUBE TITLE\n=============\n${T.ytTitle}\n\nYOUTUBE DESCRIPTION\n===================\n${T.ytDesc}\n`],{type:'text/plain'}),st);
+  if(coverBlob)await saveFile(name.replace(/\.[a-z0-9]+$/,'')+' - cover.png',coverBlob,st);st.textContent=' ✓ video + caption + cover சேமிக்கப்பட்டன'}};
+ return el('div',{class:'card',style:'border:2px solid var(--gold)'},el('h3',{style:'margin:0;color:var(--gold)'},`🎬 பகுதி ${P.part} — ${P.title||''}`),
+  el('div',{class:'mut'},`${name} · ${(v.blob.size/1048576).toFixed(1)} MB`),
+  el('div',{class:'row'},el('button',{class:'btn pri',on:{click:share}},'📤 Facebook-க்கு Share'),el('button',{class:'btn',on:{click:saveAll}},'⬇ எல்லாம் சேமி (video + caption + cover)'),st),
+  box('📘 Facebook caption (hashtags உட்பட)',T.fb),box('📌 Pinned comment',T.pin),
+  el('details',{},el('summary',{class:'mut'},'▶ YouTube-க்கு (பின்னர்)'),box('YouTube Title',T.ytTitle),box('YouTube Description',T.ytDesc)))}
 function renderPub(){const box=$('#pub');box.textContent='';const P=CUR.P,S=CUR.S;if(!P)return;
  const name=surahName(P),r=rangeTxt(P),tot=P.surah&&Q.count[P.surah],ay=P.range?`ஆயத் ${P.range.a}–${P.range.b}`:'';
  const base=['ThafseerTamil','QuranTamil','தஃப்ஸீர்','குர்ஆன்'],tags=[...new Set([...base,...P.tags.map(t=>t.replace(/\s+/g,''))])].map(t=>'#'+t).join(' ');
@@ -830,21 +887,20 @@ function renderPub(){const box=$('#pub');box.textContent='';const P=CUR.P,S=CUR.
  box.append(el('div',{class:'card'},el('h2',{},'படி 8 · வெளியீடு — தினமும் ஒரு பகுதி'),el('ol',{class:'guide'},el('li',{},'மேலே பகுதியைத் தேர்ந்தெடுங்கள் (வரிசைப்படி).'),el('li',{},'YouTube app → ＋ → Upload a Short (அல்லது Upload a video) → அந்தப் பகுதியின் video → Title, Description paste → Visibility → Schedule → கீழே உள்ள அட்டவணையின் தேதி, நேரம் → Upload.'),el('li',{},'Meta Business Suite app → ＋ → Reel → அதே video → Facebook caption paste → Scheduling options → Schedule → அதே தேதி, நேரம் → Schedule.'),el('li',{},'Video வெளியானதும்: Pinned comment-ஐப் போட்டு Pin செய்யுங்கள்; WhatsApp Status clip-ஐ Status-இல் போடுங்கள்.'),el('li',{},'முடிந்ததும் கீழே ☑ வெளியிட்டேன் (schedule செய்தேன்).')),
    el('div',{class:'mut'},nextUn?`அடுத்து வெளியிட வேண்டியது: பகுதி ${nextUn.n}`:'✓ எல்லாப் பகுதிகளும் வெளியிடப்பட்டன! ⚙ மேலும் → முழு சூரா video செய்யலாம்.'),el('label',{class:'row'},pubCb,` ☑ பகுதி ${P.part} வெளியிட்டேன்`)),
   el('div',{class:'card mut'},`பகுதி ${P.part}/${S.total} · ${ay}${tot?' / '+tot:''}. YouTube: Shorts (3 நிமிடம் வரை) · Audience: "No, it's not made for kids" · Playlist: "${name} — தஃப்ஸீர் தமிழில்". Facebook: Page Reel. WhatsApp Channel-இலும் பகிருங்கள். தினமும் ஒரே நேரத்தில் ஒரு பகுதி.`),
-  f('YouTube Shorts — Title',`${title} #shorts`.slice(0,100)),
-  f('YouTube — Description',`${P.hook}\n${P.caption||''}\n\n📖 ${name} (Surah ${P.surah?SURAH[P.surah-1]:''}) ${ay}${tot?' / '+tot:''} · பகுதி ${P.part}/${S.total}\n${P.next?'அடுத்த பகுதி: '+P.next+'\n':''}${P.ask?'💬 '+P.ask+'\n':''}🤲 பயனுள்ளதாக இருந்தால் ஒருவருக்காவது அனுப்புங்கள் — நல்லதைக் காட்டுவதும் நன்மையே.\n${LINKS.fb?'📘 Facebook: '+LINKS.fb+'\n':''}${LINKS.yt?'🔔 எல்லாப் பகுதிகளும்: '+LINKS.yt+'\n':''}ஆதாரம்: ${P.source||''}\nஅரபு உரை: Tanzil Quran Text (tanzil.net)\n\n${tags} #shorts`),
-  f('Pinned comment',pinText(P,S)),
-  f('Facebook Reel — Caption',`${P.hook}\n\n${P.caption||''}\n${P.ask?'💬 '+P.ask+'\n':''}📖 ${name} ${ay} · பகுதி ${P.part}/${S.total}\n🤲 உங்கள் குடும்ப WhatsApp group-க்கு அனுப்புங்கள் — நல்லதைக் காட்டுவதும் நன்மையே.\n${LINKS.yt?'▶ YouTube-இல் எல்லாப் பகுதிகளும்: '+LINKS.yt+'\n':''}ஆதாரம்: ${P.source||''}\n\n${tags} #reels`),
+  f('Facebook Reel — Caption',pubTexts(P,S).fb),f('Pinned comment',pinText(P,S)),
+  el('details',{},el('summary',{class:'mut'},'▶ YouTube-க்கு (பின்னர்)'),f('YouTube Shorts — Title',`${title} #shorts`.slice(0,100)),
+  f('YouTube — Description',`${P.hook}\n${P.caption||''}\n\n📖 ${name} (Surah ${P.surah?SURAH[P.surah-1]:''}) ${ay}${tot?' / '+tot:''} · பகுதி ${P.part}/${S.total}\n${P.next?'அடுத்த பகுதி: '+P.next+'\n':''}${P.ask?'💬 '+P.ask+'\n':''}🤲 பயனுள்ளதாக இருந்தால் ஒருவருக்காவது அனுப்புங்கள் — நல்லதைக் காட்டுவதும் நன்மையே.\n${LINKS.fb?'📘 Facebook: '+LINKS.fb+'\n':''}${LINKS.yt?'🔔 எல்லாப் பகுதிகளும்: '+LINKS.yt+'\n':''}ஆதாரம்: ${P.source||''}\nஅரபு உரை: Tanzil Quran Text (tanzil.net)${qariCredit()?'\n'+qariCredit():''}\n\n${tags} #shorts`)),
   extrasCard(P,S),schedCard(P,S),tipsCard());
  // full surah publish
  const items=S.items.filter(it=>!it.E.length);if(items.length>1){let t=0;const ch=(CHAPTERS||items.map(it=>{CUR.P=it.P;const d=(build({compile:true}),CUR.TL.dur);const o={t,P:it.P};t+=d;return o})).map(o=>`${fmtT(o.t)} பகுதி ${o.P.part} — ${o.P.title} (ஆயத் ${rangeTxt(o.P).split(':')[1]})`).join('\n');
   CUR.P=P;build();const all=compact([].concat(...items.map(it=>it.P.range?[it.P.range.a,it.P.range.b]:[])).sort((a,b)=>a-b));
   box.append(el('h3',{style:'color:var(--gold)'},'📺 முழு சூரா video'),el('div',{class:'card mut'},CHAPTERS?'Chapters உண்மையான video நேரத்திலிருந்து.':'Chapters மதிப்பீடு — "முழு சூரா" video உருவாக்கிய பின் சரியான நேரங்கள் வரும்.'),
    f('Title',`${name} — முழு தஃப்ஸீர் தமிழில் | Surah ${P.surah?SURAH[P.surah-1]:''} Tafsir in Tamil | ${BRAND}`.slice(0,100)),
-   f('Description',`${name} முழுவதும் — ஒவ்வொரு ஆயத்தும் ஓதப்பட்டு தமிழில் விளக்கப்படுகிறது.\n\n⏱ பகுதிகள்\n${ch}\n\nஆதாரம்: ${P.source||''}\nஅரபு உரை: Tanzil Quran Text (tanzil.net)\n\n${tags}`))}}
+   f('Description',`${name} முழுவதும் — ஒவ்வொரு ஆயத்தும் ஓதப்பட்டு தமிழில் விளக்கப்படுகிறது.\n\n⏱ பகுதிகள்\n${ch}\n\nஆதாரம்: ${P.source||''}\nஅரபு உரை: Tanzil Quran Text (tanzil.net)${qariCredit()?'\n'+qariCredit():''}\n\n${tags}`))}}
 
 /* ---------- tabs + init ---------- */
 const STEPS=['சூரா','Scripts','படங்கள்','குரல்','சரிபார்ப்பு','முன்னோட்டம்','Video','வெளியீடு'];let FLOW={},CURSTEP=1;
-async function loadFlow(){FLOW=(await kget('flow_'+(CUR.S?CUR.S.key:'new')))||{};FLOW.saved=FLOW.saved||{};FLOW.pub=FLOW.pub||{}}
+async function loadFlow(){FLOW=(await kget('flow_'+(CUR.S?CUR.S.key:'new')))||{};FLOW.saved=FLOW.saved||{};FLOW.pub=FLOW.pub||{};FLOW.verified=FLOW.verified||{}}
 const saveFlow=()=>kset('flow_'+(CUR.S?CUR.S.key:'new'),FLOW);
 async function stepDone(n){const S=CUR.S;switch(n){
  case 1:return !!S||!!FLOW.sent;
@@ -903,7 +959,8 @@ $('#lnSave').onclick=async()=>{LINKS={yt:$('#lnYt').value.trim(),fb:$('#lnFb').v
 $('#bkInBtn').onclick=()=>$('#bkIn').click();
 $('#bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const st=$('#bkSt');st.textContent='ஏற்றுகிறது…';try{const j=JSON.parse(await f.text());if(j.app!=='thafseer-tamil-studio')throw new Error('இது சரியான backup அல்ல');
  let n=0;for(const k in j.data){await kset(k,dec(j.data[k]));n++}st.textContent=`✓ ${n} பதிவுகள் ஏற்றப்பட்டன — app மீண்டும் தொடங்குகிறது`;setTimeout(()=>location.reload(),1200)}catch(err){st.textContent='பிழை: '+err.message}};
-(async()=>{await initQuran();await loadCustomScenes();await loadLibrary();LINKS=(await kget('links'))||LINKS;$('#lnYt').value=LINKS.yt||'';$('#lnFb').value=LINKS.fb||'';if(GH){$('#ghOwner').value=GH.owner;$('#ghRepo').value=GH.repo}const th=await kget('theme');if(th!=null){THEME_SEL=th;$('#themeSel').value=th}const b=await kget('brand');if(b)BRAND=b;await fillSaved();
+(async()=>{await initQuran();await loadCustomScenes();await loadLibrary();LINKS=(await kget('links'))||LINKS;QARI_ID=(await kget('qari'))||QARI_ID;{const sel=$('#qariSel');QARI.forEach(q=>sel.append(el('option',{value:q[0]},q[1])));sel.value=QARI_ID;
+ sel.onchange=async()=>{QARI_ID=sel.value;await kset('qari',QARI_ID);$('#qariSt').className='mut';$('#qariSt').textContent=QARI_ID==='ai'?'AI குரல்: ஆயத்துகளும் AI Studio பட்டியலில் வரும் (📋 Style-இல் தஜ்வீத் விதிகள் உள்ளன).':'⬇ ஓதலைப் பெறுகிறது…';renderChunks();refreshFlow()}}$('#lnYt').value=LINKS.yt||'';$('#lnFb').value=LINKS.fb||'';if(GH){$('#ghOwner').value=GH.owner;$('#ghRepo').value=GH.repo}const th=await kget('theme');if(th!=null){THEME_SEL=th;$('#themeSel').value=th}const b=await kget('brand');if(b)BRAND=b;await fillSaved();
  const list=(await kget('serList'))||[];if(list[0])await openSeries(list[0]);await loadFlow();goStep(await firstOpen());draw(0)})();
 if(location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname)&&'serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 document.fonts&&document.fonts.ready.then(()=>draw(PL.t));
