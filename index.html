@@ -95,11 +95,18 @@ summary{cursor:pointer;color:var(--gold);min-height:44px;display:flex;align-item
 
 <section class="step" id="st4">
   <div class="card"><h2>படி 4 · குரல் (AI Studio)</h2>
-    <ol class="guide"><li><b>🔗 AI Studio</b> அழுத்துங்கள். முதல் முறை மட்டும்: <b>📋 Style</b> → AI Studio-வில் "Style instructions" பெட்டியில் paste.</li><li>Voice: எப்போதும் ஒரே குரல் (உதா: <b>Cruz</b>). காரியை மாற்றினாலோ 🎭-ஐ மாற்றினாலோ <b>📋 Style</b>-ஐ மீண்டும் paste செய்யுங்கள்.</li><li>கீழே உள்ள ஒவ்வொரு அட்டைக்கும்: <b>📋 Text</b> → AI Studio "Script" பெட்டியில் paste → <b>Run</b> → முடிந்ததும் <b>Download</b>.</li><li>இங்கே அதே அட்டையில் <b>⬆ Audio</b> → Download folder-இல் உள்ள file. ✓ வந்ததும் அடுத்த அட்டை.</li></ol>
+    <ol class="guide"><li><b>🔗 AI Studio</b> அழுத்துங்கள். Voice: எப்போதும் ஒரே குரல் (<b>Elio</b>).</li><li>கீழே உள்ள ஒவ்வொரு அட்டைக்கும்: <b>① 📋 Style</b> → AI Studio "Style instructions" பெட்டியில் <b>பழையதை முழுவதும் அழித்து</b> paste. <b>② 📋 Text</b> → "Script" பெட்டியில் <b>பழையதை அழித்து</b> paste → <b>Run</b> → <b>Download</b>.</li><li>இங்கே அதே அட்டையில் <b>③ ⬆ Audio</b> → Download folder-இல் உள்ள file. ✓ வந்ததும் அடுத்த அட்டை.</li><li>Script-இல் சொற்கள் மட்டுமே இருக்கும் — உணர்ச்சியும் இடைவெளியும் Style-இல் மட்டும், அதனால் AI எதையும் தேவையில்லாமல் வாசிக்காது.</li></ol>
     <div class="row"><a href="https://aistudio.google.com/generate-speech" target="_blank" rel="noopener" class="btn" style="display:inline-flex;align-items:center;text-decoration:none">🔗 AI Studio</a><button class="btn" id="cpStyle">📋 Style</button><label class="row" style="gap:4px"><input type="checkbox" id="moodOn" checked> 🎭 உணர்ச்சி tags</label></div>
     <div class="card" style="background:var(--pan2);margin:8px 0"><div class="row"><b>📖 குர்ஆன் ஓதல்:</b><select id="qariSel" aria-label="காரி"></select></div>
      <div class="mut" id="qariSt" style="font-size:13px">காரி தேர்வு செய்தால் ஒவ்வொரு ஆயத்தின் ஓதலும் இணையத்திலிருந்து (everyayah.com) தானாக வரும் — AI Studio-வில் தமிழ் விளக்கம் மட்டும் செய்தால் போதும்.</div></div>
+     <details class="card" id="ttsBox" style="background:var(--pan2);margin:8px 0"><summary><b>⚡ தானியங்கி குரல் — AI Studio-வுக்குப் போக வேண்டாம்</b> <span id="ttsSt" class="mut"></span></summary>
+      <div class="mut" style="font-size:13px">Gemini API key ஒருமுறை இங்கே போடுங்கள் (இந்த phone/PC-இல் மட்டும் சேமிக்கப்படும், Google-க்கு மட்டுமே அனுப்பப்படும்). பிறகு அட்டையில் <b>🎙 தானாக</b> அழுத்தினால் Style, Text, குரல் எல்லாம் app-ஏ அனுப்பி audio-வைப் பெற்று பிரித்துச் சேர்க்கும். இலவசக் கணக்கில் ஒரு நாளைக்கு சுமார் 10 audio மட்டும் (ஒரு பகுதி = 1).</div>
+      <div class="row"><input id="ttsKey" type="password" placeholder="Gemini API key (AIza…)" autocomplete="off" style="flex:1;min-width:180px"><button class="btn" id="ttsSave">💾 சேமி</button></div>
+      <div class="row"><b>குரல்:</b><select id="ttsVoice"></select><input id="ttsVoiceX" placeholder="அல்லது பெயர் (உதா: Elio)" style="width:150px"><button class="btn" id="ttsList">🔎 குரல்கள்</button></div>
+      <div class="row"><b>Model:</b><input id="ttsModel" style="width:200px"><button class="btn" id="ttsTest">🧪 சோதனை</button><button class="btn pri" id="ttsAll">🎙 எல்லாப் பகுதிகளும் தானாக</button></div>
+     </details>
      <div id="vSum" class="mut"></div><div id="chunks"></div>
+     <div class="row" style="margin-top:8px"><button class="btn" id="resetAll">🗑 இந்தச் சூராவின் AI குரல் முழுவதையும் அழி — புதிதாகத் தொடங்க</button></div>
   </div>
 </section>
 
@@ -239,7 +246,7 @@ function parse(text){const P={type:'quran',blocks:[],tags:[],pre:[],imgs:[]},E=[
    if(!blk)newBlock(P.type==='hadith'?'':null);if(words(t)>22)W.push(`N: நீளம் (${words(t)} சொற்கள்): "${t.slice(0,30)}…"`);blk.lines.push({text:t,bg:b,scene:sc,img:im});if(im&&!blk.img)blk.img=im;if(im&&!P.firstImg)P.firstImg=im;break}
   case'CONTEXT':if(blk)blk.context.push(v);else W.push('CONTEXT: AYAH வரிக்குப் பின் வர வேண்டும்');break;
   case'INSIGHT':{const p=v.split('||');if(p.length<2||!p[0].trim()||!p[1].trim())W.push('INSIGHT: "நேரடிப் பொருள் || தஃப்ஸீர் விளக்குவது" என்ற வடிவில் எழுத வேண்டும்');else if(blk)blk.insight.push({lit:p[0].trim(),taf:p.slice(1).join(' ').trim()});break}
-  case'RECAP':P.recap=v;break;case'ASK':P.ask=v;break;
+  case'RECAP':P.recap=v.replace(/^\s*(முந்தைய|முந்திய)\s*பகுதியில்\s*[:：,\-—–]*\s*/,'');break;case'ASK':P.ask=v;break;
   case'WORD':{const p=v.split('|').map(x=>x.trim());P.word={ar:p[0]||'',ta:p[1]||'',note:p[2]||''};break}case'LESSON':P.lesson=v;break;case'NEXT':P.next=v;break;case'SOURCE':P.source=v;break;case'CAPTION':P.caption=v;break;case'TAGS':P.tags=v.split(',').map(x=>x.trim()).filter(Boolean);break;
   default:W.push(`"${k}:" தெரியாத வரி`)}});
  if(P.pre.length&&P.blocks[0])P.blocks[0].meaning.unshift(...P.pre);
@@ -344,13 +351,16 @@ function renderReport(){const S=CUR.S,rep=$('#report');rep.textContent='';if(!S)
 function compact(arr){const o=[];let s=arr[0],p=arr[0];for(let i=1;i<=arr.length;i++){if(arr[i]===p+1){p=arr[i];continue}o.push(s===p?s:s+'–'+p);s=p=arr[i]}return o.join(', ')}
 
 /* ---------- ② voice ---------- */
-const PAUSE='<long pause>',SEP=`\n${PAUSE}\n${PAUSE}\n`,SEPW=`\n${PAUSE}\n${PAUSE}\n${PAUSE}\n`;
+const SEP='\n\n',SEPW='\n\n';/* nothing but words in the script: every model reads it as it is */
 const TAJWEED="recite it as a trained Qur'an reciter (qari) in calm murattal (tartil) style, riwayah Hafs 'an 'Asim. Pronounce EXACTLY the fully-vowelled Uthmani text you are given: every harakah, shaddah, sukun and tanween, nothing added, skipped, repeated or translated. Tajweed: correct makharij and sifat of every letter (heavy letters خ ص ض غ ط ق ظ full-mouthed, light letters light; clear ح ع ه ء); madd tabi'i 2 counts, madd muttasil and munfasil 4-5 counts, madd lazim 6 counts, madd 'arid at the stop 2-6 counts; ghunnah 2 counts on نّ and مّ; ikhfa, idgham (with and without ghunnah), iqlab and izhar of noon sakinah and tanween; ikhfa shafawi and idgham of meem sakinah; qalqalah on ق ط ب ج د when sakin, strongest at a stop; the lam of the name Allah heavy after fatha or damma and light after kasra; ra heavy or light by its rules. At the end of each verse stop with sukun (tanween fath becomes a long alif, ta marbuta becomes ha) and do not join one verse to the next. One steady, gentle pace, no music, no echo, no extra words";
-const MOOD_RULES="Words in [square brackets] are delivery directions only: NEVER say them aloud, just change the feeling from that point. Keep every emotion natural and dignified, like a respected teacher talking to a family, never theatrical: [curious] light wonder, a question that invites thinking; [calm] settled storytelling; [gentle] soft and respectful for the meaning of Allah's words; [thoughtful] slower, reflective; [serious] lower and slower, sincere concern, for warnings about the Hereafter or punishment, never shouting or fear-mongering; [hopeful] brighter and soft, for mercy, forgiveness and paradise; [warm] kind encouragement for the lesson.";
-function styleText(){const qari=QARI_ID!=='ai',mood=MOOD_ON?' '+MOOD_RULES:'';
- if(qari)return`This script is Tamil narration only, for a Qur'an tafsir video. The Qur'an recitation is added separately from a real qari, so there is NO Arabic to recite: never recite, chant or add any Arabic. Voice: clear, warm, respectful Tamil like a gentle Islamic teacher, natural calm pace.${mood} At every ${PAUSE} stay completely silent for about two seconds, and never make a long silence anywhere else (not inside a sentence).`;
- return`This script mixes Tamil narration and Arabic Qur'an verses. Two different voices of the same person: (1) For every Tamil part: clear, warm, respectful Tamil like a gentle Islamic teacher, natural calm pace.${mood} (2) For every Arabic part, switch fully into Qur'an recitation (no emotion directions apply to the Arabic): ${TAJWEED}. At every ${PAUSE} stay completely silent for about two seconds, and never make a long silence anywhere else (not inside a verse, not inside a sentence).`}
-$('#cpStyle').onclick=()=>{copy(styleText());toast(QARI_ID==='ai'?'Style (AI ஓதல் + தமிழ்) copy ஆனது':'Style (தமிழ் மட்டும் — காரி ஓதல் தனியாக) copy ஆனது. AI Studio-வில் பழைய Style-ஐ அழித்து இதைப் போடுங்கள்.')};
+const PAUSE_RULE="The script contains ONLY words to speak; there are no tags, symbols or directions in it. It is split into paragraphs by empty lines: after every paragraph stay completely silent for about 1.5 seconds, and never make a long silence inside a paragraph or a sentence.";
+const MOOD_DESC={curious:'curious: light wonder, a question that invites the listener to think',calm:'calm: settled storytelling',gentle:"gentle: soft and respectful, for the meaning of Allah's words",thoughtful:'thoughtful: a little slower, reflective',serious:'serious: lower and slower, sincere concern, for warnings about the Hereafter or punishment; never shouting, never frightening',hopeful:'hopeful: brighter and soft, for mercy, forgiveness and paradise',warm:'warm: kind encouragement'};
+const EMO_RULE="Let the feeling follow the meaning of each sentence, natural and dignified like a respected teacher talking to a family, never theatrical: a question sounds curious, a warning about the Hereafter sounds serious and sincere, mercy and paradise sound hopeful, the lesson sounds warm.";
+function styleText(plan){const qari=QARI_ID!=='ai';let mood=MOOD_ON?' '+EMO_RULE:'';
+ if(MOOD_ON&&plan&&plan.length){const used=[...new Set(plan.filter(Boolean))];mood+=` Feeling of each paragraph, in order (only for the tone of the voice; these words are NOT in the script and must never be spoken): ${plan.map((m,i)=>`${i+1} ${m||'recitation'}`).join(', ')}. Meaning of the feelings: ${used.map(m=>MOOD_DESC[m]).join('; ')}.`}
+ if(qari)return`This script is Tamil narration only, for a Qur'an tafsir video. The Qur'an recitation is added separately from a real qari, so there is NO Arabic to recite: never recite, chant or add any Arabic. Voice: clear, warm, respectful Tamil like a gentle Islamic teacher, natural calm pace.${mood} ${PAUSE_RULE}`;
+ return`This script mixes Tamil narration and Arabic Qur'an verses. Two different voices of the same person: (1) For every Tamil paragraph: clear, warm, respectful Tamil like a gentle Islamic teacher, natural calm pace.${mood} (2) For every Arabic paragraph, switch fully into Qur'an recitation, with no feeling directions: ${TAJWEED}. ${PAUSE_RULE}`}
+$('#cpStyle').onclick=()=>{copy(styleText());toast('பொது Style copy ஆனது. (ஒவ்வொரு அட்டையிலும் உள்ள ① 📋 Style-இல் உணர்ச்சி வரிசையும் உண்டு.)')};
 /* Arabic letters inside a Tamil line would be read by the AI voice */
 const AR_RX=/[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 const ttsClean=t=>String(t).replace(/\s*[(（﴿]\s*[^()（）﴿﴾]*?[؀-ۿ][^()（）﴿﴾]*?[)）﴾]/g,'').replace(/\s{2,}/g,' ').trim();
@@ -358,8 +368,10 @@ let MOOD_ON=true;
 const MOOD_SER=/நரக|தண்டனை|வேதனை|நெருப்பு|அழிவு|அழிக்க|எச்சரி|கியாமத்|மறுமை நாளின் பயங்கர|பூமி அதிர|குலுங்க|கணக்கு கேட்க|நஷ்ட/,MOOD_HOPE=/சுவர்க்க|சொர்க்க|ஜன்னா|கருணை|ரஹ்மத்|மன்னிப்ப|மன்னிக்க|நற்செய்தி|வெகுமதி|கூலி கொடு|அருள்|மகிழ்ச்சி/;
 function moodOf(x){const t=x.text;switch(x.k){case'hook':return'curious';case'recap':return'calm';case'meaning':return MOOD_SER.test(t)?'serious':'gentle';case'insight':return'thoughtful';case'lesson':return'warm';case'word':return'warm';case'context':return'calm';
  default:return MOOD_SER.test(t)?'serious':MOOD_HOPE.test(t)?'hopeful':/\?\s*$/.test(t)?'curious':null}}
-function ttsText(x,prev){if(x.k==='rec')return x.text;const t=ttsClean(x.text);if(!MOOD_ON)return t;const m=moodOf(x)||'calm';return(m!==prev?`[${m}] `:'')+t}
-function ttsJoin(ch){let out='',prev=null;ch.forEach((o,k)=>{if(k)out+=(ch[k-1].ii!==o.ii?SEPW:SEP);if(o.x.k==='rec'){out+=o.x.text;prev=null;return}const tx=ttsText(o.x,prev);out+=tx;const m=tx.match(/^\[([a-z]+)\]/);if(m)prev=m[1]});return out}
+const endP=t=>/[.?!…।:]$/.test(t)?t:t+'.';
+function ttsText(x){return x.k==='rec'?x.text:endP(ttsClean(x.text))}
+function ttsJoin(ch){return ch.map(o=>ttsText(o.x)).join(SEP)}
+function moodPlan(ch){let prev=null;return ch.map(o=>{if(o.x.k==='rec'){prev=null;return null}const m=moodOf(o.x)||'calm';prev=m;return m})}
 async function voiceOf(P){return(await kget('v_'+P.id))||{}}
 async function loadVoice(P){CUR.V={};const v=await voiceOf(P);for(const k in v)CUR.V[k]={buf:mkBuf(v[k].x,v[k].rate),dur:v[k].x.length/v[k].rate}}
 async function chunkPlan(){const S=CUR.S,out=[];let cur=[],t=0;
@@ -372,15 +384,59 @@ let RCK=0;async function renderChunks(){const my=++RCK,box=$('#chunks');const S=
  const plan=await chunkPlan();if(my!==RCK)return;box.textContent='';
  plan.forEach((ch,ci)=>{const parts=[...new Set(ch.map(o=>S.items[o.ii].n))],inp=el('input',{type:'file',accept:'audio/*,.wav,.mp3'}),st=el('span',{class:'mut'},'');
   inp.onchange=()=>{const f=inp.files[0];inp.value='';if(f)importChunk(ch,f,st)};
-  const text=ttsJoin(ch);
+  const text=ttsJoin(ch),sty=styleText(moodPlan(ch));
   box.append(el('div',{class:'card',style:'background:var(--pan2)'},el('b',{},`🎙 பகுதி ${parts.join(', ')} — ஒரே audio (${ch.length} துண்டுகள், ~${fmtT(ch.reduce((a,o)=>a+elemEst(o.x),0))})`),st,
-   el('div',{class:'row'},el('button',{class:'btn',on:{click:()=>copy(text)}},'📋 Text'),el('button',{class:'btn pri',on:{click:()=>inp.click()}},'⬆ Audio ஏற்று'),inp)))})}
+   el('div',{class:'row'},el('button',{class:'btn',on:{click:()=>{copy(sty);toast('① Style copy — AI Studio Style பெட்டியில் பழையதை அழித்து paste')}}},'① 📋 Style'),el('button',{class:'btn',on:{click:()=>{copy(text);toast('② Text copy — Script பெட்டியில் பழையதை அழித்து paste')}}},'② 📋 Text'),el('button',{class:'btn pri',on:{click:()=>inp.click()}},'③ ⬆ Audio'),inp,el('button',{class:'btn pri',style:'background:#0e7a5f',on:{click:()=>ttsChunk(ch,st)}},'🎙 தானாக'))))})}
 async function importChunk(ch,file,st){st.className='mut';st.textContent=' பிரிக்கிறது…';
  try{const {x,rate}=await decode(file),exp=ch.map(o=>elemEst(o.x)),r=split(x,rate,ch.length,exp);
   if(!r.segs){st.className='bad';st.textContent=` ${ch.length} துண்டுகளுக்கு ${r.need} இடைவெளி தேவை, ${r.found} கிடைத்தது. AI Studio-வில் மீண்டும் Run செய்யுங்கள்.`;return}
   const byItem={};ch.forEach((o,i)=>{(byItem[o.ii]=byItem[o.ii]||[]).push([o.x,o.x.k==='rec'?r.segs[i]:tighten(r.segs[i],rate,0.3)])});
   for(const ii in byItem){const P=CUR.S.items[ii].P,v=await voiceOf(P),o=await okOf(P);byItem[ii].forEach(([x,seg])=>{v[x.key]={x:seg,rate};delete o[x.key]});await kset('v_'+P.id,v);await kset('ok_'+P.id,o)}
   st.className='ok';st.textContent=' ✓ சேர்க்கப்பட்டது';await loadVoice(CUR.P);build();renderChunks();refreshFlow()}catch(e){st.className='bad';st.textContent=' பிழை: '+e.message}}
+/* ---------- automatic voice: the app sends Style + Text + voice to the Gemini TTS API itself ---------- */
+const TTS_VOICES=['Zephyr','Puck','Charon','Kore','Fenrir','Leda','Orus','Aoede','Callirrhoe','Autonoe','Enceladus','Iapetus','Umbriel','Algieba','Despina','Erinome','Algenib','Rasalgethi','Laomedeia','Achernar','Alnilam','Schedar','Gacrux','Pulcherrima','Achird','Zubenelgenubi','Vindemiatrix','Sadachbia','Sadaltager','Sulafat'];
+let TTS={key:'',voice:'Elio',model:'gemini-3.8-flash-tts'};
+const ttsVoice=()=>($('#ttsVoiceX').value.trim()||$('#ttsVoice').value||TTS.voice);
+function pcmToWav(b64,rate){const bin=atob(b64),n=bin.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=bin.charCodeAt(i);
+ if(n>12&&u[0]===82&&u[1]===73&&u[2]===70&&u[3]===70)return new Blob([u],{type:'audio/wav'});
+ const h=new ArrayBuffer(44),d=new DataView(h),w=(o,s)=>{for(let i=0;i<s.length;i++)d.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,rate,true);d.setUint32(28,rate*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n,true);
+ return new Blob([h,u],{type:'audio/wav'})}
+async function ttsCall(body){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(TTS.model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':TTS.key},body:JSON.stringify(body)});
+ let j=null;try{j=await r.json()}catch(e){}return{r,j}}
+async function ttsGen(text,style){if(!TTS.key)throw new Error('முதலில் ⚡ பகுதியில் API key போடுங்கள்');
+ const gc={responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:ttsVoice()}}}};
+ /* newer models read the text word for word, so the style goes in speech_metadata; older ones take it as a written instruction */
+ const tries=[{contents:[{role:'user',parts:[{text,speech_metadata:{style}}]}],generationConfig:gc},
+  {contents:[{role:'user',parts:[{text,speechMetadata:{style}}]}],generationConfig:gc},
+  {systemInstruction:{parts:[{text:style}]},contents:[{role:'user',parts:[{text}]}],generationConfig:gc}];
+ let last='';for(const b of tries){const {r,j}=await ttsCall(b);
+  if(r.ok){const pt=(j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).find(p=>p.inlineData||p.inline_data);
+   if(!pt){last='audio வரவில்லை';continue}const id=pt.inlineData||pt.inline_data,mt=id.mimeType||id.mime_type||'',m=mt.match(/rate=(\d+)/);return pcmToWav(id.data,m?+m[1]:24000)}
+  const msg=(j&&j.error&&j.error.message)||('HTTP '+r.status);
+  if(r.status===429)throw new Error('இன்றைய இலவச அளவு முடிந்தது (சுமார் 10/நாள்). நாளை மீண்டும், அல்லது AI Studio-வில் கைமுறையாக.');
+  if(r.status===401||r.status===403)throw new Error('API key சரியில்லை / அனுமதி இல்லை: '+msg);
+  if(r.status===404)throw new Error(`Model "${TTS.model}" இல்லை — ⚡-இல் வேறு model பெயர் போடுங்கள்: `+msg);
+  if(/voice/i.test(msg))throw new Error(`குரல் "${ttsVoice()}" கிடைக்கவில்லை — 🔎 குரல்கள் அழுத்திப் பாருங்கள்: `+msg);
+  last=msg;if(r.status!==400)break}
+ throw new Error(last)}
+async function ttsChunk(ch,st){st.className='mut';st.textContent=' 🎙 குரல் உருவாக்குகிறது… (1-2 நிமிடம்)';
+ try{const f=await ttsGen(ttsJoin(ch),styleText(moodPlan(ch)));await importChunk(ch,f,st);return st.className!=='bad'}catch(e){st.className='bad';st.textContent=' ⚠ '+e.message;return false}}
+async function ttsInit(){const t=await kget('tts');if(t)TTS=Object.assign(TTS,t);const sel=$('#ttsVoice');sel.textContent='';TTS_VOICES.forEach(v=>sel.append(el('option',{value:v},v)));
+ if(TTS_VOICES.includes(TTS.voice))sel.value=TTS.voice;else $('#ttsVoiceX').value=TTS.voice;$('#ttsModel').value=TTS.model;$('#ttsKey').value=TTS.key?'••••••••':'';$('#ttsSt').textContent=TTS.key?'✓ தயார் · '+TTS.voice:'(key இல்லை)';
+ const save=async()=>{const k=$('#ttsKey').value.trim();if(k&&!k.startsWith('•'))TTS.key=k;TTS.voice=ttsVoice();TTS.model=$('#ttsModel').value.trim()||'gemini-3.8-flash-tts';await kset('tts',TTS);$('#ttsKey').value=TTS.key?'••••••••':'';$('#ttsSt').textContent=TTS.key?'✓ தயார் · '+TTS.voice:'(key இல்லை)'};
+ $('#ttsSave').onclick=async()=>{await save();toast('✓ சேமிக்கப்பட்டது')};$('#ttsVoice').onchange=()=>{$('#ttsVoiceX').value='';save()};$('#ttsVoiceX').onchange=save;$('#ttsModel').onchange=save;
+ $('#ttsTest').onclick=async()=>{await save();$('#ttsSt').textContent='🧪 சோதிக்கிறது…';try{const f=await ttsGen('அஸ்ஸலாமு அலைக்கும். இது ஒரு சோதனை.',styleText([ 'warm' ]));const {x,rate}=await decode(f);playBuf(mkBuf(x,rate));$('#ttsSt').textContent=`✓ வேலை செய்கிறது (${(x.length/rate).toFixed(1)} s) · ${TTS.voice}`}catch(e){$('#ttsSt').textContent='⚠ '+e.message}};
+ $('#ttsList').onclick=async()=>{await save();if(!TTS.key){toast('API key முதலில்');return}try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/voices?pageSize=500',{headers:{'x-goog-api-key':TTS.key}}),j=await r.json();
+   const names=[];JSON.stringify(j,(k,v)=>{if(v&&typeof v==='object'&&!Array.isArray(v)){const n=v.voiceName||v.voice_name||v.name,d=v.displayName||v.display_name;if(n&&typeof n==='string')names.push([String(n).replace(/^voices\//,''),d||''])}return v});
+   if(!names.length){toast('பட்டியல் வரவில்லை: '+((j.error&&j.error.message)||r.status));return}const q=$('#ttsVoiceX').value.trim().toLowerCase();
+   const hit=q?names.filter(([n,d])=>(n+' '+d).toLowerCase().includes(q)):[];if(hit.length){$('#ttsVoiceX').value=hit[0][0];await save();toast('✓ குரல்: '+hit[0][0]+(hit[0][1]?' ('+hit[0][1]+')':''))}
+   else{const sel=$('#ttsVoice');names.forEach(([n,d])=>{if(![...sel.options].some(o=>o.value===n))sel.append(el('option',{value:n},d?`${d} (${n})`:n))});toast(`${names.length} குரல்கள் பட்டியலில் சேர்ந்தன`)}}catch(e){toast('⚠ '+e.message)}};
+ $('#ttsAll').onclick=async()=>{await save();const btn=$('#ttsAll');btn.disabled=true;try{const plan=await chunkPlan();if(!plan.length){toast('எல்லாக் குரலும் ஏற்கனவே தயார்');return}
+   let done=0;for(let guard=0;guard<40;guard++){const pl=await chunkPlan();if(!pl.length)break;if(done){toast('அடுத்த பகுதிக்கு 25 வினாடி காத்திருக்கிறது (நிமிடத்துக்கு 3 வரம்பு)');await new Promise(r=>setTimeout(r,25000))}
+   const card=$('#chunks').firstElementChild,st=(card&&card.querySelector('span.mut,span.ok,span.bad'))||$('#ttsSt');const ok=await ttsChunk(pl[0],st);if(!ok){if(st!==$('#ttsSt'))$('#ttsSt').textContent=st.textContent;break}done++}
+   if(done)toast(`✓ ${done} பகுதிகளின் குரல் தயார்`)}finally{btn.disabled=false}};
+}
 /* ---------- real reciters: every ayah's recitation is fetched automatically (everyayah.com, one mp3 per ayah) ---------- */
 const QARI=[['Alafasy_128kbps','மிஷாரி ராஷித் அல்-அஃபாஸி','Mishary Rashid Alafasy'],['Husary_128kbps','மஹ்மூத் கலீல் அல்-ஹுஸரி','Mahmoud Khalil Al-Husary'],['Minshawy_Murattal_128kbps','முஹம்மத் ஸித்தீக் அல்-மின்ஷாவி','Muhammad Siddiq Al-Minshawi'],
  ['Abdul_Basit_Murattal_192kbps','அப்துல் பாஸித் அப்துஸ் ஸமத்','Abdul Basit Abdus Samad'],['Abdurrahmaan_As-Sudais_192kbps','அப்துர் ரஹ்மான் அஸ்-ஸுதைஸ்','Abdur-Rahman As-Sudais'],['Maher_AlMuaiqly_64kbps','மாஹிர் அல்-முஐக்லி','Maher Al-Muaiqly'],
@@ -431,10 +487,13 @@ async function showSegs(){const box=$('#segList');box.textContent='';const P=CUR
   else box.append(el('div',{class:'seg',style:'display:block'},el('div',{class:'row'},v?el('button',{class:'btn',on:{click:()=>playBuf(v.buf)}},'▶'):el('span',{class:'mut'},'—'),el('span',{},`${i+1}. ${x.text.slice(0,70)}${x.text.length>70?'…':''}`+(v?` (${v.dur.toFixed(1)} s)`:' (குரல் இல்லை)'))),fix))})}
 /* fix ONE line: copy its text, make it in AI Studio, upload that single audio — no need to redo the whole part */
 function fixBtns(P,x){const inp=el('input',{type:'file',accept:'audio/*,.wav,.mp3',style:'display:none'});
- inp.onchange=async()=>{const f=inp.files[0];inp.value='';if(!f)return;try{const {x:sm,rate}=await decode(f),r=split(sm,rate,1,[elemEst(x)]);if(!r.segs){toast('இந்த audio-வில் குரல் இல்லை');return}
+ inp.onchange=async()=>{const f=inp._auto||inp.files[0];inp._auto=null;inp.value='';if(!f)return;try{const {x:sm,rate}=await decode(f),r=split(sm,rate,1,[elemEst(x)]);if(!r.segs){toast('இந்த audio-வில் குரல் இல்லை');return}
   const v=await voiceOf(P),o=await okOf(P);v[x.key]={x:x.k==='rec'?r.segs[0]:tighten(r.segs[0],rate,0.3),rate};delete o[x.key];await kset('v_'+P.id,v);await kset('ok_'+P.id,o);await loadVoice(P);build();showSegs();renderChunks();refreshFlow();toast('✓ இந்த வரியின் குரல் மாற்றப்பட்டது')}catch(e){toast('Audio படிக்க முடியவில்லை: '+e.message)}};
- return el('details',{class:'mut',style:'margin:4px 0 0'},el('summary',{},'🔧 இந்த வரியை மட்டும் மாற்று'),el('div',{class:'row'},el('button',{class:'btn',on:{click:()=>copy(ttsText(x,null))}},'📋 இந்த வரி மட்டும்'),el('button',{class:'btn pri',on:{click:()=>inp.click()}},'⬆ இதன் audio'),inp),
+ return el('details',{class:'mut',style:'margin:4px 0 0'},el('summary',{},'🔧 இந்த வரியை மட்டும் மாற்று'),el('div',{class:'row'},el('button',{class:'btn',on:{click:()=>copy(ttsText(x))}},'📋 இந்த வரி மட்டும்'),el('button',{class:'btn pri',on:{click:()=>inp.click()}},'⬆ இதன் audio'),inp,x.k==='rec'&&QARI_ID!=='ai'?'':el('button',{class:'btn',on:{click:async()=>{try{toast('🎙 உருவாக்குகிறது…');const f=await ttsGen(ttsText(x),styleText(x.k==='rec'?[null]:[moodOf(x)||'calm']));inp._auto=f;inp.onchange()}catch(e){toast('⚠ '+e.message)}}}},'🎙 தானாக')),
   el('div',{class:'mut',style:'font-size:12px'},'AI Studio-வில் Style அப்படியே இருக்கட்டும் → இந்த வரியை Script-இல் paste → Run → Download → ⬆'))}
+$('#resetAll').onclick=async()=>{const S=CUR.S;if(!S)return;if(!confirm('இந்தச் சூராவின் எல்லாப் பகுதிகளிலும் AI Studio-வில் செய்த குரல்கள் அழிக்கப்படும் (காரியின் ஓதல் அப்படியே இருக்கும்). புதிதாக audio ஏற்ற வேண்டும். தொடரவா?'))return;
+ for(const it of S.items){if(!it.P)continue;const v=await voiceOf(it.P),o=await okOf(it.P),nv={},no={};for(const k in v)if(v[k].src){nv[k]=v[k];if(o[k])no[k]=true}await kset('v_'+it.P.id,nv);await kset('ok_'+it.P.id,no)}
+ if(CUR.P)await loadVoice(CUR.P);build();showSegs();renderChunks();refreshFlow();toast('✓ AI குரல் அழிக்கப்பட்டது — ② குரல் அட்டைகளில் இருந்து மீண்டும் தொடங்குங்கள்')};
 $('#clearVoice').onclick=async()=>{if(!CUR.P)return;await kset('v_'+CUR.P.id,{});await kset('ok_'+CUR.P.id,{});await loadVoice(CUR.P);build();showSegs();renderChunks();refreshFlow();toast('அழிக்கப்பட்டது — ② குரல் பட்டியலில் மீண்டும் வரும்')};
 $('#ambSel').onchange=()=>build();
 
@@ -975,7 +1034,7 @@ $('#bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
  let n=0;for(const k in j.data){await kset(k,dec(j.data[k]));n++}st.textContent=`✓ ${n} பதிவுகள் ஏற்றப்பட்டன — app மீண்டும் தொடங்குகிறது`;setTimeout(()=>location.reload(),1200)}catch(err){st.textContent='பிழை: '+err.message}};
 (async()=>{await initQuran();await loadCustomScenes();await loadLibrary();LINKS=(await kget('links'))||LINKS;QARI_ID=(await kget('qari'))||QARI_ID;{const sel=$('#qariSel');QARI.forEach(q=>sel.append(el('option',{value:q[0]},q[1])));sel.value=QARI_ID;
  {const mo=$('#moodOn');const mv=await kget('mood');if(mv!=null)MOOD_ON=mv;mo.checked=MOOD_ON;mo.onchange=async()=>{MOOD_ON=mo.checked;await kset('mood',MOOD_ON);renderChunks();toast('📋 Style-ஐ AI Studio-வில் மீண்டும் paste செய்யுங்கள்')}}
- sel.onchange=async()=>{QARI_ID=sel.value;await kset('qari',QARI_ID);toast('📋 Style-ஐ AI Studio-வில் மீண்டும் paste செய்யுங்கள்');$('#qariSt').className='mut';$('#qariSt').textContent=QARI_ID==='ai'?'AI குரல்: ஆயத்துகளும் AI Studio பட்டியலில் வரும் (📋 Style-இல் தஜ்வீத் விதிகள் உள்ளன).':'⬇ ஓதலைப் பெறுகிறது…';renderChunks();refreshFlow()}}$('#lnYt').value=LINKS.yt||'';$('#lnFb').value=LINKS.fb||'';if(GH){$('#ghOwner').value=GH.owner;$('#ghRepo').value=GH.repo}const th=await kget('theme');if(th!=null){THEME_SEL=th;$('#themeSel').value=th}const b=await kget('brand');if(b)BRAND=b;await fillSaved();
+ sel.onchange=async()=>{QARI_ID=sel.value;await kset('qari',QARI_ID);toast('📋 Style-ஐ AI Studio-வில் மீண்டும் paste செய்யுங்கள்');$('#qariSt').className='mut';$('#qariSt').textContent=QARI_ID==='ai'?'AI குரல்: ஆயத்துகளும் AI Studio பட்டியலில் வரும் (📋 Style-இல் தஜ்வீத் விதிகள் உள்ளன).':'⬇ ஓதலைப் பெறுகிறது…';renderChunks();refreshFlow()}}await ttsInit();$('#lnYt').value=LINKS.yt||'';$('#lnFb').value=LINKS.fb||'';if(GH){$('#ghOwner').value=GH.owner;$('#ghRepo').value=GH.repo}const th=await kget('theme');if(th!=null){THEME_SEL=th;$('#themeSel').value=th}const b=await kget('brand');if(b)BRAND=b;await fillSaved();
  const list=(await kget('serList'))||[];if(list[0])await openSeries(list[0]);await loadFlow();goStep(await firstOpen());draw(0)})();
 if(location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname)&&'serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 document.fonts&&document.fonts.ready.then(()=>draw(PL.t));
