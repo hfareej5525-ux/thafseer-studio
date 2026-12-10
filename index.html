@@ -95,14 +95,14 @@ summary{cursor:pointer;color:var(--gold);min-height:44px;display:flex;align-item
 
 <section class="step" id="st4">
   <div class="card"><h2>படி 4 · குரல் (AI Studio)</h2>
-    <ol class="guide"><li><b>🔗 AI Studio</b> அழுத்துங்கள். Voice: எப்போதும் ஒரே குரல் (<b>Elio</b>).</li><li>கீழே உள்ள ஒவ்வொரு அட்டைக்கும்: <b>① 📋 Style</b> → AI Studio "Style instructions" பெட்டியில் <b>பழையதை முழுவதும் அழித்து</b> paste. <b>② 📋 Text</b> → "Script" பெட்டியில் <b>பழையதை அழித்து</b> paste → <b>Run</b> → <b>Download</b>.</li><li>இங்கே அதே அட்டையில் <b>③ ⬆ Audio</b> → Download folder-இல் உள்ள file. ✓ வந்ததும் அடுத்த அட்டை.</li><li>Script-இல் சொற்கள் மட்டுமே இருக்கும் — உணர்ச்சியும் இடைவெளியும் Style-இல் மட்டும், அதனால் AI எதையும் தேவையில்லாமல் வாசிக்காது.</li></ol>
+    <ol class="guide"><li><b>🔗 AI Studio</b> அழுத்துங்கள். Voice: எப்போதும் ஒரே குரல் (<b>Charon</b>).</li><li>கீழே உள்ள ஒவ்வொரு அட்டைக்கும்: <b>① 📋 Style</b> → AI Studio "Style instructions" பெட்டியில் <b>பழையதை முழுவதும் அழித்து</b> paste. <b>② 📋 Text</b> → "Script" பெட்டியில் <b>பழையதை அழித்து</b> paste → <b>Run</b> → <b>Download</b>.</li><li>இங்கே அதே அட்டையில் <b>③ ⬆ Audio</b> → Download folder-இல் உள்ள file. ✓ வந்ததும் அடுத்த அட்டை.</li><li>Script-இல் சொற்கள் மட்டுமே இருக்கும் — உணர்ச்சியும் இடைவெளியும் Style-இல் மட்டும், அதனால் AI எதையும் தேவையில்லாமல் வாசிக்காது.</li></ol>
     <div class="row"><a href="https://aistudio.google.com/generate-speech" target="_blank" rel="noopener" class="btn" style="display:inline-flex;align-items:center;text-decoration:none">🔗 AI Studio</a><button class="btn" id="cpStyle">📋 Style</button><label class="row" style="gap:4px"><input type="checkbox" id="moodOn" checked> 🎭 உணர்ச்சி tags</label></div>
     <div class="card" style="background:var(--pan2);margin:8px 0"><div class="row"><b>📖 குர்ஆன் ஓதல்:</b><select id="qariSel" aria-label="காரி"></select></div>
      <div class="mut" id="qariSt" style="font-size:13px">காரி தேர்வு செய்தால் ஒவ்வொரு ஆயத்தின் ஓதலும் இணையத்திலிருந்து (everyayah.com) தானாக வரும் — AI Studio-வில் தமிழ் விளக்கம் மட்டும் செய்தால் போதும்.</div></div>
      <details class="card" id="ttsBox" style="background:var(--pan2);margin:8px 0"><summary><b>⚡ தானியங்கி குரல் — AI Studio-வுக்குப் போக வேண்டாம்</b> <span id="ttsSt" class="mut"></span></summary>
       <div class="mut" style="font-size:13px">Gemini API key ஒருமுறை இங்கே போடுங்கள் (இந்த phone/PC-இல் மட்டும் சேமிக்கப்படும், Google-க்கு மட்டுமே அனுப்பப்படும்). பிறகு அட்டையில் <b>🎙 தானாக</b> அழுத்தினால் Style, Text, குரல் எல்லாம் app-ஏ அனுப்பி audio-வைப் பெற்று பிரித்துச் சேர்க்கும். இலவசக் கணக்கில் ஒரு நாளைக்கு சுமார் 10 audio மட்டும் (ஒரு பகுதி = 1).</div>
       <div class="row"><input id="ttsKey" type="password" placeholder="Gemini API key (AIza…)" autocomplete="off" style="flex:1;min-width:180px"><button class="btn" id="ttsSave">💾 சேமி</button></div>
-      <div class="row"><b>குரல்:</b><select id="ttsVoice"></select><input id="ttsVoiceX" placeholder="அல்லது பெயர் (உதா: Elio)" style="width:150px"><button class="btn" id="ttsList">🔎 குரல்கள்</button></div>
+      <div class="row"><b>குரல்:</b><select id="ttsVoice"></select><input id="ttsVoiceX" placeholder="அல்லது வேறு பெயர்" style="width:150px"><button class="btn" id="ttsList">🔎 குரல்கள்</button></div>
       <div class="row"><b>Model:</b><input id="ttsModel" style="width:200px"><button class="btn" id="ttsTest">🧪 சோதனை</button><button class="btn pri" id="ttsAll">🎙 எல்லாப் பகுதிகளும் தானாக</button></div>
      </details>
      <div id="vSum" class="mut"></div><div id="chunks"></div>
@@ -395,7 +395,7 @@ async function importChunk(ch,file,st){st.className='mut';st.textContent=' ப�
   st.className='ok';st.textContent=' ✓ சேர்க்கப்பட்டது';await loadVoice(CUR.P);build();renderChunks();refreshFlow()}catch(e){st.className='bad';st.textContent=' பிழை: '+e.message}}
 /* ---------- automatic voice: the app sends Style + Text + voice to the Gemini TTS API itself ---------- */
 const TTS_VOICES=['Zephyr','Puck','Charon','Kore','Fenrir','Leda','Orus','Aoede','Callirrhoe','Autonoe','Enceladus','Iapetus','Umbriel','Algieba','Despina','Erinome','Algenib','Rasalgethi','Laomedeia','Achernar','Alnilam','Schedar','Gacrux','Pulcherrima','Achird','Zubenelgenubi','Vindemiatrix','Sadachbia','Sadaltager','Sulafat'];
-let TTS={key:'',voice:'Elio',model:'gemini-3.8-flash-tts'};
+let TTS={key:'',voice:'Charon',model:'gemini-3.8-flash-tts'};
 const ttsVoice=()=>($('#ttsVoiceX').value.trim()||$('#ttsVoice').value||TTS.voice);
 function pcmToWav(b64,rate){const bin=atob(b64),n=bin.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=bin.charCodeAt(i);
  if(n>12&&u[0]===82&&u[1]===73&&u[2]===70&&u[3]===70)return new Blob([u],{type:'audio/wav'});
@@ -422,7 +422,7 @@ async function ttsGen(text,style){if(!TTS.key)throw new Error('முதலி�
  throw new Error(last)}
 async function ttsChunk(ch,st){st.className='mut';st.textContent=' 🎙 குரல் உருவாக்குகிறது… (1-2 நிமிடம்)';
  try{const f=await ttsGen(ttsJoin(ch),styleText(moodPlan(ch)));await importChunk(ch,f,st);return st.className!=='bad'}catch(e){st.className='bad';st.textContent=' ⚠ '+e.message;return false}}
-async function ttsInit(){const t=await kget('tts');if(t)TTS=Object.assign(TTS,t);const sel=$('#ttsVoice');sel.textContent='';TTS_VOICES.forEach(v=>sel.append(el('option',{value:v},v)));
+async function ttsInit(){const t=await kget('tts');if(t)TTS=Object.assign(TTS,t);const sel=$('#ttsVoice');sel.textContent='';const VD={Charon:'⭐ ஆண் · தகவல் தரும், நிதானம்',Sadaltager:'⭐ ஆண் · அறிவார்ந்த',Iapetus:'⭐ ஆண் · தெளிவு',Schedar:'ஆண் · சீரான',Algieba:'ஆண் · மென்மையான',Orus:'ஆண் · உறுதியான',Alnilam:'ஆண் · உறுதியான',Rasalgethi:'ஆண் · தகவல் தரும்',Achird:'ஆண் · நட்பான',Umbriel:'ஆண் · இலகுவான',Algenib:'ஆண் · கரகரப்பு',Enceladus:'ஆண் · மூச்சுக் குரல்',Puck:'ஆண் · உற்சாகம்',Fenrir:'ஆண் · பரபரப்பு',Zubenelgenubi:'ஆண் · சாதாரண',Sadachbia:'ஆண் · துடிப்பான'};[...TTS_VOICES].sort((a,b)=>(VD[b]||'').startsWith('⭐')-(VD[a]||'').startsWith('⭐')||!!VD[b]-!!VD[a]).forEach(v=>sel.append(el('option',{value:v},VD[v]?`${v} — ${VD[v]}`:`${v} — பெண்`)));
  if(TTS_VOICES.includes(TTS.voice))sel.value=TTS.voice;else $('#ttsVoiceX').value=TTS.voice;$('#ttsModel').value=TTS.model;$('#ttsKey').value=TTS.key?'••••••••':'';$('#ttsSt').textContent=TTS.key?'✓ தயார் · '+TTS.voice:'(key இல்லை)';
  const save=async()=>{const k=$('#ttsKey').value.trim();if(k&&!k.startsWith('•'))TTS.key=k;TTS.voice=ttsVoice();TTS.model=$('#ttsModel').value.trim()||'gemini-3.8-flash-tts';await kset('tts',TTS);$('#ttsKey').value=TTS.key?'••••••••':'';$('#ttsSt').textContent=TTS.key?'✓ தயார் · '+TTS.voice:'(key இல்லை)'};
  $('#ttsSave').onclick=async()=>{await save();toast('✓ சேமிக்கப்பட்டது')};$('#ttsVoice').onchange=()=>{$('#ttsVoiceX').value='';save()};$('#ttsVoiceX').onchange=save;$('#ttsModel').onchange=save;
