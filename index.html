@@ -141,6 +141,10 @@ summary{cursor:pointer;color:var(--gold);min-height:44px;display:flex;align-item
     <div class="row"><button class="btn" id="cpSkill">📋 Gemini Skill Instructions</button><span class="mut">Gemini → Skills → Tafsir Director → Edit → Instructions-ஐ முழுவதும் மாற்றுங்கள்.</span></div>
     <div class="mut" id="quranSt">ஏற்றுகிறது…</div><div class="row" id="quranLoadRow" hidden><button class="btn" id="quranFileBtn">Tanzil உரை file ஏற்று</button><input type="file" id="quranFile" accept=".txt,text/plain"></div>
   </div>
+  <div class="card"><h2>🔗 Channel links</h2>
+    <div class="mut">இவை ஒவ்வொரு YouTube description, Facebook caption, pinned comment-இலும் தானாகச் சேரும் — YouTube பார்ப்பவர் Facebook-க்கும், Facebook பார்ப்பவர் YouTube-க்கும் வருவார்கள்.</div>
+    <div class="row"><input type="url" id="lnYt" placeholder="YouTube channel link (https://youtube.com/@…)" aria-label="YouTube link"></div>
+    <div class="row"><input type="url" id="lnFb" placeholder="Facebook page link (https://facebook.com/…)" aria-label="Facebook link"><button class="btn" id="lnSave">சேமி</button><span id="lnSt" class="mut"></span></div></div>
   <div class="card"><h2>📚 பொது நூலகம் — GitHub</h2>
     <div class="mut">ஒருமுறை அமைத்தால்: புதிய படம் அல்லது காட்சி சேர்க்கும் ஒவ்வொரு முறையும் அது தானாக GitHub நூலகத்தில் சேமிக்கப்படும். இரண்டு phone-களிலும் அது கிடைக்கும், Gemini-யும் அதை மீண்டும் பயன்படுத்தும்.</div>
     <div class="row"><input type="text" id="ghOwner" placeholder="GitHub பயனர் பெயர்" aria-label="GitHub owner"><input type="text" id="ghRepo" placeholder="repository (உதா: thafseer-studio)" aria-label="repository"></div>
@@ -761,8 +765,9 @@ $('#exCover').onclick=async()=>{if(!CUR.P)return;const blob=await coverBlob(CUR.
 
 
 /* ---------- publish helpers: pinned text, schedule, extras, tips ---------- */
+let LINKS={yt:'',fb:''};
 const TDAY=['ஞாயிறு','திங்கள்','செவ்வாய்','புதன்','வியாழன்','வெள்ளி','சனி'];
-function pinText(P,S){const prev=S.items.find(it=>it.n===P.part-1);return[`📚 ${surahName(P)} தொடர் — பகுதி ${P.part}/${S.total}`,prev?`◀ முந்தைய பகுதி ${prev.n}: ${prev.P.title}`:'',P.next?`▶ அடுத்த பகுதி (நாளை, இன்ஷா அல்லாஹ்): ${P.next}`:'',`💬 ${P.ask||'இந்த ஆயத்துகளிலிருந்து நீங்கள் எடுத்துக்கொண்ட படிப்பினை என்ன?'}`,'🤲 பயனுள்ளதாக இருந்தால் உங்கள் குடும்ப WhatsApp group-க்கு அனுப்புங்கள்.'].filter(Boolean).join('\n')}
+function pinText(P,S){const prev=S.items.find(it=>it.n===P.part-1);return[`📚 ${surahName(P)} தொடர் — பகுதி ${P.part}/${S.total}`,prev?`◀ முந்தைய பகுதி ${prev.n}: ${prev.P.title}`:'',P.next?`▶ அடுத்த பகுதி (நாளை, இன்ஷா அல்லாஹ்): ${P.next}`:'',`💬 ${P.ask||'இந்த ஆயத்துகளிலிருந்து நீங்கள் எடுத்துக்கொண்ட படிப்பினை என்ன?'}`,'🤲 பயனுள்ளதாக இருந்தால் உங்கள் குடும்ப WhatsApp group-க்கு அனுப்புங்கள்.',LINKS.fb?'📘 Facebook: '+LINKS.fb:''].filter(Boolean).join('\n')}
 function schedCard(P,S){const sc=FLOW.sched||{},today=new Date(),d0=sc.start||`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()+0).padStart(2,'0')}`;
  const di=el('input',{type:'date',value:d0}),ti=el('input',{type:'time',value:sc.time||'18:30'}),list=el('div',{});
  const save=async()=>{FLOW.sched={start:di.value,time:ti.value};await saveFlow();paint()};di.onchange=save;ti.onchange=save;
@@ -809,9 +814,9 @@ function renderPub(){const box=$('#pub');box.textContent='';const P=CUR.P,S=CUR.
    el('div',{class:'mut'},nextUn?`அடுத்து வெளியிட வேண்டியது: பகுதி ${nextUn.n}`:'✓ எல்லாப் பகுதிகளும் வெளியிடப்பட்டன! ⚙ மேலும் → முழு சூரா video செய்யலாம்.'),el('label',{class:'row'},pubCb,` ☑ பகுதி ${P.part} வெளியிட்டேன்`)),
   el('div',{class:'card mut'},`பகுதி ${P.part}/${S.total} · ${ay}${tot?' / '+tot:''}. YouTube: Shorts (3 நிமிடம் வரை) · Audience: "No, it's not made for kids" · Playlist: "${name} — தஃப்ஸீர் தமிழில்". Facebook: Page Reel. WhatsApp Channel-இலும் பகிருங்கள். தினமும் ஒரே நேரத்தில் ஒரு பகுதி.`),
   f('YouTube Shorts — Title',`${title} #shorts`.slice(0,100)),
-  f('YouTube — Description',`${P.hook}\n${P.caption||''}\n\n📖 ${name} (Surah ${P.surah?SURAH[P.surah-1]:''}) ${ay}${tot?' / '+tot:''} · பகுதி ${P.part}/${S.total}\n${P.next?'அடுத்த பகுதி: '+P.next+'\n':''}${P.ask?'💬 '+P.ask+'\n':''}🤲 பயனுள்ளதாக இருந்தால் ஒருவருக்காவது அனுப்புங்கள் — நல்லதைக் காட்டுவதும் நன்மையே.\nஆதாரம்: ${P.source||''}\nஅரபு உரை: Tanzil Quran Text (tanzil.net)\n\n${tags} #shorts`),
+  f('YouTube — Description',`${P.hook}\n${P.caption||''}\n\n📖 ${name} (Surah ${P.surah?SURAH[P.surah-1]:''}) ${ay}${tot?' / '+tot:''} · பகுதி ${P.part}/${S.total}\n${P.next?'அடுத்த பகுதி: '+P.next+'\n':''}${P.ask?'💬 '+P.ask+'\n':''}🤲 பயனுள்ளதாக இருந்தால் ஒருவருக்காவது அனுப்புங்கள் — நல்லதைக் காட்டுவதும் நன்மையே.\n${LINKS.fb?'📘 Facebook: '+LINKS.fb+'\n':''}${LINKS.yt?'🔔 எல்லாப் பகுதிகளும்: '+LINKS.yt+'\n':''}ஆதாரம்: ${P.source||''}\nஅரபு உரை: Tanzil Quran Text (tanzil.net)\n\n${tags} #shorts`),
   f('Pinned comment',pinText(P,S)),
-  f('Facebook Reel — Caption',`${P.hook}\n\n${P.caption||''}\n${P.ask?'💬 '+P.ask+'\n':''}📖 ${name} ${ay} · பகுதி ${P.part}/${S.total}\n🤲 உங்கள் குடும்ப WhatsApp group-க்கு அனுப்புங்கள் — நல்லதைக் காட்டுவதும் நன்மையே.\nஆதாரம்: ${P.source||''}\n\n${tags} #reels`),
+  f('Facebook Reel — Caption',`${P.hook}\n\n${P.caption||''}\n${P.ask?'💬 '+P.ask+'\n':''}📖 ${name} ${ay} · பகுதி ${P.part}/${S.total}\n🤲 உங்கள் குடும்ப WhatsApp group-க்கு அனுப்புங்கள் — நல்லதைக் காட்டுவதும் நன்மையே.\n${LINKS.yt?'▶ YouTube-இல் எல்லாப் பகுதிகளும்: '+LINKS.yt+'\n':''}ஆதாரம்: ${P.source||''}\n\n${tags} #reels`),
   extrasCard(P,S),schedCard(P,S),tipsCard());
  // full surah publish
  const items=S.items.filter(it=>!it.E.length);if(items.length>1){let t=0;const ch=(CHAPTERS||items.map(it=>{CUR.P=it.P;const d=(build({compile:true}),CUR.TL.dur);const o={t,P:it.P};t+=d;return o})).map(o=>`${fmtT(o.t)} பகுதி ${o.P.part} — ${o.P.title} (ஆயத் ${rangeTxt(o.P).split(':')[1]})`).join('\n');
@@ -877,10 +882,11 @@ $('#bkOut').onclick=async()=>{const st=$('#bkSt');st.textContent='தயார�
 $('#ghSave').onclick=async()=>{const o=$('#ghOwner').value.trim(),r=$('#ghRepo').value.trim(),t=$('#ghToken').value.trim()||(GH&&GH.token);if(!o||!r||!t)return toast('மூன்றையும் நிரப்புங்கள்');
  GH={owner:o,repo:r,token:t,branch:'main'};$('#ghSt').textContent='சோதிக்கிறது…';try{const info=await gh('');GH.branch=info.default_branch||'main';await kset('gh',GH);$('#ghToken').value='';$('#ghSt').textContent='✓ இணைக்கப்பட்டது: '+info.full_name;libSummary()}catch(e){$('#ghSt').textContent='பிழை: '+e.message;GH=(await kget('gh'))||null}};
 $('#ghSync').onclick=()=>libSync(false);
+$('#lnSave').onclick=async()=>{LINKS={yt:$('#lnYt').value.trim(),fb:$('#lnFb').value.trim()};await kset('links',LINKS);$('#lnSt').textContent='✓ சேமிக்கப்பட்டது';if(CUR.P)renderPub()};
 $('#bkInBtn').onclick=()=>$('#bkIn').click();
 $('#bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const st=$('#bkSt');st.textContent='ஏற்றுகிறது…';try{const j=JSON.parse(await f.text());if(j.app!=='thafseer-tamil-studio')throw new Error('இது சரியான backup அல்ல');
  let n=0;for(const k in j.data){await kset(k,dec(j.data[k]));n++}st.textContent=`✓ ${n} பதிவுகள் ஏற்றப்பட்டன — app மீண்டும் தொடங்குகிறது`;setTimeout(()=>location.reload(),1200)}catch(err){st.textContent='பிழை: '+err.message}};
-(async()=>{await initQuran();await loadCustomScenes();await loadLibrary();if(GH){$('#ghOwner').value=GH.owner;$('#ghRepo').value=GH.repo}const th=await kget('theme');if(th!=null){THEME_SEL=th;$('#themeSel').value=th}const b=await kget('brand');if(b)BRAND=b;await fillSaved();
+(async()=>{await initQuran();await loadCustomScenes();await loadLibrary();LINKS=(await kget('links'))||LINKS;$('#lnYt').value=LINKS.yt||'';$('#lnFb').value=LINKS.fb||'';if(GH){$('#ghOwner').value=GH.owner;$('#ghRepo').value=GH.repo}const th=await kget('theme');if(th!=null){THEME_SEL=th;$('#themeSel').value=th}const b=await kget('brand');if(b)BRAND=b;await fillSaved();
  const list=(await kget('serList'))||[];if(list[0])await openSeries(list[0]);await loadFlow();goStep(await firstOpen());draw(0)})();
 if(location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname)&&'serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 document.fonts&&document.fonts.ready.then(()=>draw(PL.t));
