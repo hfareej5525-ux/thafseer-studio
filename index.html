@@ -61,8 +61,8 @@ input[type=file]{display:none}
 summary{cursor:pointer;color:var(--gold);min-height:44px;display:flex;align-items:center}
 .seg{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #2a4a42;font-size:14px}.seg button{min-height:40px}
 </style>
-<header><div><h1>தஃப்ஸீர் தமிழ் ஸ்டுடியோ</h1><div class="sub">ஒவ்வொரு படியாக — முடித்ததும் அடுத்தது திறக்கும்</div></div><button class="btn" id="advBtn" style="margin-left:auto">⚙ மேலும்</button></header>
-<nav id="steps"></nav>
+<header><div><h1>தஃப்ஸீர் தமிழ் ஸ்டுடியோ</h1><div class="sub">எல்லாப் படிகளும் திறந்திருக்கும் — மீதம் உள்ளவை ⚠ பட்டியலில்</div></div><button class="btn" id="advBtn" style="margin-left:auto">⚙ மேலும்</button></header>
+<nav id="steps"></nav><div id="issueBox"></div>
 <main>
 <div id="partBar" class="card" hidden><div class="row"><b id="serName" style="color:var(--gold)"></b><select id="partSel" aria-label="பகுதி"></select></div>
   <div class="prog"><div id="progFill"></div></div><div id="partInfo" class="mut"></div></div>
@@ -277,7 +277,9 @@ const clean=t=>t.replace(/ـ/g,'');
 const arNorm=t=>String(t||'').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u06E5\u06E6]/g,'').replace(/[ٱأإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ء/g,'').replace(/[^\u0621-\u064A]/g,'');
 function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
 function arSim(check,ayah){const c=arNorm(check),a=arNorm(ayah).slice(0,c.length+2);if(!c.length)return 0;let best=0;for(let L=Math.max(1,c.length-2);L<=Math.min(a.length,c.length+2);L++)best=Math.max(best,1-lev(c,a.slice(0,L))/Math.max(c.length,L));return best}
-const elemEst=x=>x.k==='rec'?x.words*0.95+1.2:words(x.text)*0.5+0.5;
+/* expected length of a line: Tamil is counted in syllables (a consonant with ் is half), which follows the voice much better than words */
+function tamSyl(t){let n=0;const a=[...t];for(let i=0;i<a.length;i++){const c=a[i].codePointAt(0);if((c>=0x0B85&&c<=0x0B94)||(c>=0x0B95&&c<=0x0BB9))n+=a[i+1]==='\u0BCD'?0.45:1;else if(/[A-Za-z0-9]/.test(a[i]))n+=0.45}return n}
+const elemEst=x=>{if(x.k==='rec')return x.words*0.95+1.2;const sy=tamSyl(x.text);return sy>4?sy/6.2+0.35+((x.text.match(/[,;:—–]/g)||[]).length)*0.22:words(x.text)*0.5+0.5};
 const rangeTxt=P=>P.range?`${P.range.s}:${P.range.a}${P.range.b>P.range.a?'-'+P.range.b:''}`:P.hadith?`${P.hadith.book} ${P.hadith.num}`:'';
 const surahName=P=>P.name||(P.surah?'Surah '+SURAH[P.surah-1]:'');
 
@@ -373,15 +375,19 @@ function ttsText(x){return x.k==='rec'?x.text:endP(ttsClean(x.text))}
 function ttsJoin(ch){return ch.map(o=>ttsText(o.x)).join(SEP)}
 function moodPlan(ch){let prev=null;return ch.map(o=>{if(o.x.k==='rec'){prev=null;return null}const m=moodOf(o.x)||'calm';prev=m;return m})}
 async function voiceOf(P){return(await kget('v_'+P.id))||{}}
-async function loadVoice(P){CUR.V={};const v=await voiceOf(P);for(const k in v)CUR.V[k]={buf:mkBuf(v[k].x,v[k].rate),dur:v[k].x.length/v[k].rate}}
+async function loadVoice(P){CUR.V={};const v=await voiceOf(P);for(const k in v)CUR.V[k]={buf:mkBuf(v[k].x,v[k].rate),dur:v[k].x.length/v[k].rate,sus:!!v[k].sus}}
 async function chunkPlan(){const S=CUR.S,out=[];let cur=[],t=0;
  for(const [ii,it] of S.items.entries()){if(it.E.length)continue;const v=await voiceOf(it.P);if(cur.length){out.push(cur);cur=[];t=0}/* one audio per part: a mistake can never move a line into another part */
   for(const x of it.P.seq){if(v[x.key])continue;if(x.k==='rec'&&QARI_ID!=='ai'&&it.P.type==='quran')continue;/* the qari's recitation is downloaded, never made by AI */cur.push({ii,x});t+=elemEst(x)+2}}
  if(cur.length)out.push(cur);return out}
+let SUSP=null;
+function susBox(){if(!SUSP)return null;const sub=SUSP.sub,st2=el('span',{class:'mut'}),inp=el('input',{type:'file',accept:'audio/*,.wav,.mp3',style:'display:none'});inp.onchange=()=>{const f=inp.files[0];inp.value='';if(f)importChunk(sub,f,st2)};
+ const box=el('div',{id:'susBox',class:'card',style:'border:2px solid #c0504d;margin-bottom:8px'},el('div',{class:'bad'},`⚠ ${SUSP.lines.length} வரியில் குரலும் எழுத்தும் பொருந்தாமல் இருக்கலாம்: ${SUSP.lines.map(t=>'"'+t+'…"').join(', ')}. அவற்றை மட்டும் (${sub.length} வரி) மீண்டும் செய்யுங்கள்:`),
+  el('div',{class:'row'},TTS.key?el('button',{class:'btn pri',style:'background:#0e7a5f',on:{click:()=>ttsChunk(sub,st2)}},'🎙 அந்த வரிகளை மட்டும் மீண்டும்'):'',el('button',{class:'btn',on:{click:()=>{copy(styleText(moodPlan(sub)));toast('① Style copy')}}},'① 📋 Style'),el('button',{class:'btn',on:{click:()=>{copy(ttsJoin(sub));toast('② Text copy — அந்த வரிகள் மட்டும்')}}},'② 📋 Text'),el('button',{class:'btn pri',on:{click:()=>inp.click()}},'③ ⬆ Audio'),inp,el('button',{class:'btn',on:{click:()=>{SUSP=null;renderChunks()}}},'சரியாகத்தான் உள்ளது — மறை'),st2));return box}
 let RCK=0;async function renderChunks(){const my=++RCK,box=$('#chunks');const S=CUR.S;if(!S){box.textContent='';return}await ensureQariAll();if(my!==RCK)return;let tot=0,done=0;
  for(const it of S.items){if(it.E.length)continue;const v=await voiceOf(it.P);tot+=it.P.seq.length;done+=it.P.seq.filter(x=>v[x.key]).length}
  $('#vSum').textContent=`குரல்: ${done}/${tot} துண்டுகள் தயார்`+(done===tot&&tot?' ✓ எல்லாம் முடிந்தது — அடுத்த படிக்குச் செல்லுங்கள்':'');
- const plan=await chunkPlan();if(my!==RCK)return;box.textContent='';
+ const plan=await chunkPlan();if(my!==RCK)return;box.textContent='';{const sb=susBox();if(sb)box.append(sb)}
  plan.forEach((ch,ci)=>{const parts=[...new Set(ch.map(o=>S.items[o.ii].n))],inp=el('input',{type:'file',accept:'audio/*,.wav,.mp3'}),st=el('span',{class:'mut'},'');
   inp.onchange=()=>{const f=inp.files[0];inp.value='';if(f)importChunk(ch,f,st)};
   const text=ttsJoin(ch),sty=styleText(moodPlan(ch));
@@ -390,9 +396,19 @@ let RCK=0;async function renderChunks(){const my=++RCK,box=$('#chunks');const S=
 async function importChunk(ch,file,st){st.className='mut';st.textContent=' பிரிக்கிறது…';
  try{const {x,rate}=await decode(file),exp=ch.map(o=>elemEst(o.x)),r=split(x,rate,ch.length,exp);
   if(!r.segs){st.className='bad';st.textContent=` ${ch.length} துண்டுகளுக்கு ${r.need} இடைவெளி தேவை, ${r.found} கிடைத்தது. AI Studio-வில் மீண்டும் Run செய்யுங்கள்.`;return}
-  const byItem={};ch.forEach((o,i)=>{(byItem[o.ii]=byItem[o.ii]||[]).push([o.x,o.x.k==='rec'?r.segs[i]:tighten(r.segs[i],rate,0.3)])});
-  for(const ii in byItem){const P=CUR.S.items[ii].P,v=await voiceOf(P),o=await okOf(P);byItem[ii].forEach(([x,seg])=>{v[x.key]={x:seg,rate};delete o[x.key]});await kset('v_'+P.id,v);await kset('ok_'+P.id,o)}
-  st.className='ok';st.textContent=' ✓ சேர்க்கப்பட்டது';await loadVoice(CUR.P);build();renderChunks();refreshFlow()}catch(e){st.className='bad';st.textContent=' பிழை: '+e.message}}
+  const segs=ch.map((o,i)=>o.x.k==='rec'?r.segs[i]:tighten(r.segs[i],rate,0.3));
+  /* a line whose voice is much longer or shorter than its text was probably cut in the wrong place */
+  const tam=ch.map((o,i)=>i).filter(i=>ch[i].x.k!=='rec'),sd=tam.reduce((p,i)=>p+segs[i].length/rate,0),se=tam.reduce((p,i)=>p+exp[i],0)||1,sc=sd/se,sus=new Set();
+  if(tam.length>=3){const Q={},D={};tam.forEach(i=>{const d=segs[i].length/rate,e=exp[i]*sc;Q[i]=d/e;D[i]=d-e});
+   tam.forEach(i=>{if((Q[i]<0.5||Q[i]>1.9)&&Math.abs(D[i])>0.8)sus.add(i)});
+   /* a wrong cut shows as a pair: one line too long next to one too short */
+   for(let k=0;k+1<tam.length;k++){const i=tam[k],j=tam[k+1];if(j!==i+1)continue;if((Q[i]>1.3&&Q[j]<0.75||Q[i]<0.75&&Q[j]>1.3)&&Math.abs(D[i])>0.6&&Math.abs(D[j])>0.6&&D[i]*D[j]<0){sus.add(i);sus.add(j)}}}
+  const byItem={};ch.forEach((o,i)=>{(byItem[o.ii]=byItem[o.ii]||[]).push([o.x,segs[i],sus.has(i)])});
+  for(const ii in byItem){const P=CUR.S.items[ii].P,v=await voiceOf(P),o=await okOf(P);byItem[ii].forEach(([x,seg,su])=>{v[x.key]=su?{x:seg,rate,sus:true}:{x:seg,rate};delete o[x.key]});await kset('v_'+P.id,v);await kset('ok_'+P.id,o)}
+  st.className='ok';st.textContent=' ✓ சேர்க்கப்பட்டது';
+  SUSP=null;if(sus.size){/* redo only the doubtful lines, together with their neighbours, in one small audio */
+   const pick=new Set();sus.forEach(i=>{pick.add(i);if(i>0&&ch[i-1].x.k!=='rec')pick.add(i-1);if(i+1<ch.length&&ch[i+1].x.k!=='rec')pick.add(i+1)});
+   SUSP={sub:[...pick].sort((a,b)=>a-b).map(i=>ch[i]),lines:[...sus].map(i=>ch[i].x.text.slice(0,18))}}await loadVoice(CUR.P);build();renderChunks();refreshFlow()}catch(e){st.className='bad';st.textContent=' பிழை: '+e.message}}
 /* ---------- automatic voice: the app sends Style + Text + voice to the Gemini TTS API itself ---------- */
 const TTS_VOICES=['Zephyr','Puck','Charon','Kore','Fenrir','Leda','Orus','Aoede','Callirrhoe','Autonoe','Enceladus','Iapetus','Umbriel','Algieba','Despina','Erinome','Algenib','Rasalgethi','Laomedeia','Achernar','Alnilam','Schedar','Gacrux','Pulcherrima','Achird','Zubenelgenubi','Vindemiatrix','Sadachbia','Sadaltager','Sulafat'];
 let TTS={key:'',voice:'Charon',model:'gemini-3.8-flash-tts'};
@@ -434,7 +450,7 @@ async function ttsInit(){const t=await kget('tts');if(t)TTS=Object.assign(TTS,t)
    else{const sel=$('#ttsVoice');names.forEach(([n,d])=>{if(![...sel.options].some(o=>o.value===n))sel.append(el('option',{value:n},d?`${d} (${n})`:n))});toast(`${names.length} குரல்கள் பட்டியலில் சேர்ந்தன`)}}catch(e){toast('⚠ '+e.message)}};
  $('#ttsAll').onclick=async()=>{await save();const btn=$('#ttsAll');btn.disabled=true;try{const plan=await chunkPlan();if(!plan.length){toast('எல்லாக் குரலும் ஏற்கனவே தயார்');return}
    let done=0;for(let guard=0;guard<40;guard++){const pl=await chunkPlan();if(!pl.length)break;if(done){toast('அடுத்த பகுதிக்கு 25 வினாடி காத்திருக்கிறது (நிமிடத்துக்கு 3 வரம்பு)');await new Promise(r=>setTimeout(r,25000))}
-   const card=$('#chunks').firstElementChild,st=(card&&card.querySelector('span.mut,span.ok,span.bad'))||$('#ttsSt');const ok=await ttsChunk(pl[0],st);if(!ok){if(st!==$('#ttsSt'))$('#ttsSt').textContent=st.textContent;break}done++}
+   const card=[...$('#chunks').children].find(c=>c.id!=='susBox'),st=(card&&card.querySelector('span.mut,span.ok,span.bad'))||$('#ttsSt');const ok=await ttsChunk(pl[0],st);if(!ok){if(st!==$('#ttsSt'))$('#ttsSt').textContent=st.textContent;break}done++}
    if(done)toast(`✓ ${done} பகுதிகளின் குரல் தயார்`)}finally{btn.disabled=false}};
 }
 /* ---------- real reciters: every ayah's recitation is fetched automatically (everyayah.com, one mp3 per ayah) ---------- */
@@ -490,7 +506,7 @@ async function showSegs(){const box=$('#segList');box.textContent='';const P=CUR
    const cb=el('input',{type:'checkbox','aria-label':'சரி'});cb.checked=!!ok[x.key];cb.disabled=!v;cb.onchange=async()=>{const o=await okOf(P);if(cb.checked)o[x.key]=true;else delete o[x.key];await kset('ok_'+P.id,o);showSegs();refreshFlow()};
    box.append(el('div',{class:'seg',style:'display:block'},el('div',{class:'row'},v?el('button',{class:'btn',on:{click:()=>playBuf(v.buf)}},'▶'):el('span',{class:'mut'},'—'),
     el('b',{},x.bism?'📖 பிஸ்மில்லாஹ்':`📖 ஆயத் ${P.surah}:${x.n}`),el('span',{class:'mut'},v?` (${v.dur.toFixed(1)} s)`:' (குரல் இல்லை)'),warn?el('span',{class:'bad'},' '+warn+' (சரியென்றால் ☑ அழுத்துங்கள்)'):'',el('label',{class:'row',style:'margin-left:auto'},cb,' ☑ சரி')),ar,fix))}
-  else box.append(el('div',{class:'seg',style:'display:block'},el('div',{class:'row'},v?el('button',{class:'btn',on:{click:()=>playBuf(v.buf)}},'▶'):el('span',{class:'mut'},'—'),el('span',{},`${i+1}. ${x.text.slice(0,70)}${x.text.length>70?'…':''}`+(v?` (${v.dur.toFixed(1)} s)`:' (குரல் இல்லை)'))),fix))})}
+  else box.append(el('div',{class:'seg',style:'display:block'},el('div',{class:'row'},v?el('button',{class:'btn',on:{click:()=>playBuf(v.buf)}},'▶'):el('span',{class:'mut'},'—'),el('span',{},`${i+1}. ${x.text.slice(0,70)}${x.text.length>70?'…':''}`+(v?` (${v.dur.toFixed(1)} s)`:' (குரல் இல்லை)')),v&&v.sus?el('span',{class:'bad'},' ⚠ குரல் இந்த வரியுடன் பொருந்தாமல் இருக்கலாம் — ▶ கேட்டு, தவறென்றால் கீழே 🔧 மாற்றுங்கள்'):''),fix))})}
 /* fix ONE line: copy its text, make it in AI Studio, upload that single audio — no need to redo the whole part */
 function fixBtns(P,x){const inp=el('input',{type:'file',accept:'audio/*,.wav,.mp3',style:'display:none'});
  inp.onchange=async()=>{const f=inp._auto||inp.files[0];inp._auto=null;inp.value='';if(!f)return;try{const {x:sm,rate}=await decode(f),r=split(sm,rate,1,[elemEst(x)]);if(!r.segs){toast('இந்த audio-வில் குரல் இல்லை');return}
@@ -977,7 +993,8 @@ async function renderPart(q){await document.fonts.ready;const cv=document.create
  const r=recorder(cv,q<1?5e6:8e6),iv=setInterval(()=>{if(PL.on){$('#exSt').textContent=`உருவாக்குகிறது: பகுதி ${CUR.P.part} · ${fmtT(PL.t)} / ${fmtT(CUR.TL.dur)}`;draw(PL.t)}},500);
  await playUntilEnd(t=>frame(cv,t));clearInterval(iv);r.stop();return r.done}
 const partName=(P,ext)=>`${safe(surahName(P))} ${P.part} - ${safe(P.title)}.${ext}`;
-async function gate(P){const u=await unchecked(P);if(u.length){$('#exSt').innerHTML='';$('#exSt').append(el('span',{class:'bad'},`பகுதி ${P.part}: இன்னும் சரிபார்க்கவில்லை (${u.map(x=>x.n==='பொருள்'?'பொருள் — Gemini சரிபார்ப்பு':x.n?P.surah+':'+x.n+' ஓதல்':'பிஸ்மில்லாஹ்').join(', ')}). படி 5-க்குச் செல்லுங்கள்.`));return false}return true}
+async function gate(P){const v0=await voiceOf(P),mv=P.seq.filter(x=>!v0[x.key]).length;if(mv){$('#exSt').innerHTML='';$('#exSt').append(el('span',{class:'bad'},`பகுதி ${P.part}: ${mv} வரிக்கு இன்னும் குரல் இல்லை — படி 4-க்குச் செல்லுங்கள் (மேலே ⚠ பட்டியல்).`));return false}
+ const u=await unchecked(P);if(u.length){$('#exSt').innerHTML='';$('#exSt').append(el('span',{class:'bad'},`பகுதி ${P.part}: இன்னும் சரிபார்க்கவில்லை (${u.map(x=>x.n==='பொருள்'?'பொருள் — Gemini சரிபார்ப்பு':x.n?P.surah+':'+x.n+' ஓதல்':'பிஸ்மில்லாஹ்').join(', ')}). படி 5-க்குச் செல்லுங்கள்.`));return false}return true}
 $('#exOne').onclick=async()=>{if(!CUR.P)return toast('முதலில் Script');if(!(await gate(CUR.P)))return;busy(true);CANCEL=false;try{const v=await renderPart(+$('#qSel').value);$('#saves').prepend(packCard(CUR.P,CUR.S,v,partName(CUR.P,v.ext),await coverBlob(CUR.P).catch(()=>null)));$('#exSt').textContent='✓ தயார் — கீழே சேமியுங்கள்.'}catch(e){$('#exSt').textContent=e.message}busy(false)};
 $('#exAll').onclick=async()=>{if(!CUR.S)return;busy(true);CANCEL=false;const q=+$('#qSel').value;
  for(let i=0;i<CUR.S.items.length&&!CANCEL;i++){if(CUR.S.items[i].E.length)continue;if((await unchecked(CUR.S.items[i].P)).length){$('#saves').append(el('p',{class:'warn'},`பகுதி ${CUR.S.items[i].n}: படி 5 சரிபார்ப்பு முடியவில்லை — தவிர்க்கப்பட்டது`));continue}await selectPart(i);try{const v=await renderPart(q);if(!CANCEL){const cb=await coverBlob(CUR.P).catch(()=>null);$('#saves').append(packCard(CUR.P,CUR.S,v,partName(CUR.P,v.ext),cb))}}catch(e){$('#saves').append(el('p',{class:'bad'},`பகுதி ${CUR.P.part}: ${e.message}`))}}
@@ -1112,11 +1129,40 @@ async function stepDone(n){const S=CUR.S;switch(n){
  case 7:return S.items.every(it=>FLOW.saved[it.n]);
  default:return false}}
 let DONE=[];
-async function refreshFlow(){const nav=$('#steps');DONE=[];let open=true;const btns=[];
- for(let n=1;n<=8;n++){const d=open&&await stepDone(n);DONE[n]=d;btns.push({n,d,open});open=open&&d}
- nav.textContent='';btns.forEach(({n,d,open})=>{const b=el('button',{class:(n===CURSTEP?'on ':'')+(d?'done':'')},`${d?'✓':open?'●':'🔒'} ${n}. ${STEPS[n-1]}`);b.disabled=!open;b.onclick=()=>goStep(n);nav.append(b)});
- document.querySelectorAll('.nextRow').forEach(x=>x.remove());const sec=$('#st'+CURSTEP);if(sec&&CURSTEP<8){const card=sec.querySelector('.card')||sec;const nb=el('button',{class:'btn pri'},`அடுத்து: ${CURSTEP+1}. ${STEPS[CURSTEP]} →`);nb.disabled=!DONE[CURSTEP];nb.onclick=()=>goStep(CURSTEP+1);
-  card.append(el('div',{class:'nextRow'},DONE[CURSTEP]?'':el('span',{class:'mut',style:'margin-right:auto'},'இந்தப் படியை முடித்ததும் அடுத்தது திறக்கும்.'),nb))}}
+/* every step is open; what is still wrong or missing is listed here, each with a jump (and an automatic fix where the app can do it) */
+async function issues(){const S=CUR.S,L=[];if(!S)return[{step:1,txt:'சூரா / script இன்னும் தொடங்கவில்லை'}];
+ for(let k=1;k<=S.total;k++)if(!S.texts[k])L.push({step:2,txt:`பகுதி ${k}-இன் script இன்னும் ஒட்டப்படவில்லை`});
+ for(const it of S.items)if(it.E.length)L.push({step:2,it,txt:`பகுதி ${it.n}: script-இல் ${it.E.length} பிழை (${it.E[0].slice(0,50)}…)`});
+ if(!FLOW.imgSkip){for(const it of S.items){let m=0;for(const im of it.P.imgs||[])if(!(await kget('img:'+im.id))&&!LIB.images[im.id])m++;if(m)L.push({step:3,it,txt:`பகுதி ${it.n}: ${m} படம் இல்லை`})}}
+ for(const it of S.items){if(it.E.length)continue;const P=it.P,v=await voiceOf(P),miss=P.seq.filter(x=>!v[x.key]),mr=miss.filter(x=>x.k==='rec').length,mt=miss.length-mr,sus=P.seq.filter(x=>v[x.key]&&v[x.key].sus);
+  if(mr&&QARI_ID!=='ai'&&P.type==='quran')L.push({step:4,it,txt:`பகுதி ${it.n}: ${mr} ஆயத்தின் காரி ஓதல் வரவில்லை`,fix:'qari'});else if(mr)mt+=mr;
+  if(mt)L.push({step:4,it,txt:`பகுதி ${it.n}: ${mt} வரிக்கு குரல் இல்லை`,fix:TTS.key?'tts':null});
+  if(sus.length)L.push({step:4,it,txt:`பகுதி ${it.n}: ${sus.length} வரியில் குரலும் எழுத்தும் பொருந்தாமல் இருக்கலாம்`,fix:TTS.key?'sus':null,sus});
+  if(!(FLOW.verified&&FLOW.verified[P.part]))L.push({step:5,it,txt:`பகுதி ${it.n}: பொருள் சரிபார்ப்பு (Gemini) செய்யவில்லை`,why:'இதை app தானாகச் செய்ய முடியாது: புத்தகப் படங்கள் உங்கள் Gemini chat-இல் உள்ளன, app-இடம் இல்லை.'});
+  else{const ok=await okOf(P),ur=P.seq.filter(x=>x.k==='rec'&&v[x.key]&&!v[x.key].src&&!ok[x.key]).length;if(ur)L.push({step:5,it,txt:`பகுதி ${it.n}: AI ஓதிய ${ur} ஆயத்தை ☑ சரிபார்க்கவில்லை`})}}
+ if(!FLOW.preview)L.push({step:6,txt:'முன்னோட்டம் பார்த்து "சரி" அழுத்தவில்லை',soft:1});
+ for(const it of S.items)if(!FLOW.saved[it.n])L.push({step:7,it,txt:`பகுதி ${it.n}: video இன்னும் சேமிக்கவில்லை`,soft:1});
+ return L}
+async function fixIssue(x,st){st.className='mut';try{
+ if(x.fix==='qari'){st.textContent=' ஓதல் பெறுகிறது…';await renderChunks();await refreshFlow();return}
+ if(x.fix==='tts'){await goStep(4);$('#ttsAll').click();return}
+ if(x.fix==='sus'){const P=x.it.P,ii=CUR.S.items.indexOf(x.it),idx=new Set();P.seq.forEach((y,i)=>{if(x.sus.includes(y)){idx.add(i);if(i>0&&P.seq[i-1].k!=='rec')idx.add(i-1);if(i+1<P.seq.length&&P.seq[i+1].k!=='rec')idx.add(i+1)}});
+  const sub=[...idx].sort((a,b)=>a-b).filter(i=>P.seq[i].k!=='rec').map(i=>({ii,x:P.seq[i]}));await ttsChunk(sub,st);await refreshFlow();return}}catch(e){st.className='bad';st.textContent=' ⚠ '+e.message}}
+async function jumpTo(x){if(x.it&&CUR.S){const i=CUR.S.items.indexOf(x.it);if(i>=0&&CUR.i!==i)await selectPart(i)}await goStep(x.step)}
+let ISS=[];
+async function refreshFlow(){const nav=$('#steps');DONE=[];for(let n=1;n<=8;n++)DONE[n]=CUR.S||n===1?await stepDone(n):false;ISS=await issues();
+ const bad=n=>ISS.some(x=>x.step===n&&!x.soft);
+ nav.textContent='';for(let n=1;n<=8;n++){const b=el('button',{class:(n===CURSTEP?'on ':'')+(DONE[n]?'done':'')},`${DONE[n]?'✓':bad(n)?'⚠':'●'} ${n}. ${STEPS[n-1]}`);b.onclick=()=>goStep(n);nav.append(b)}
+ const box=$('#issueBox');box.textContent='';const hard=ISS.filter(x=>!x.soft);
+ if(CUR.S&&ISS.length){const det=el('details',{class:'card',style:'margin:6px 0;border:2px solid '+(hard.length?'#c0504d':'#8a7a3a')});if(hard.length&&CURSTEP>=4)det.open=true;
+  det.append(el('summary',{style:'cursor:pointer;font-weight:600'},hard.length?`⚠ சரிசெய்ய வேண்டியவை: ${hard.length}`:`மீதம் உள்ளவை: ${ISS.length}`+' (அழுத்தி பாருங்கள்)'));
+  ISS.slice(0,30).forEach(x=>{const st=el('span',{class:'mut'});det.append(el('div',{class:'row',style:'border-top:1px solid #2a4a40;padding:4px 0'},
+   el('span',{class:x.soft?'mut':'bad',style:'flex:1;min-width:180px'},`படி ${x.step} · ${x.txt}`+(x.why?' — '+x.why:'')),
+   x.fix?el('button',{class:'btn pri',style:'background:#0e7a5f',on:{click:()=>fixIssue(x,st)}},'⚡ தானாக சரிசெய்'):'',
+   el('button',{class:'btn',on:{click:()=>jumpTo(x)}},`→ படி ${x.step}`),st))});box.append(det)}
+ document.querySelectorAll('.nextRow').forEach(x=>x.remove());const sec=$('#st'+CURSTEP);if(sec&&CURSTEP<8){const card=sec.querySelector('.card')||sec;const nb=el('button',{class:'btn pri'},`அடுத்து: ${CURSTEP+1}. ${STEPS[CURSTEP]} →`);nb.onclick=()=>goStep(CURSTEP+1);
+  const mine=ISS.filter(x=>x.step===CURSTEP&&!x.soft).length;
+  card.append(el('div',{class:'nextRow'},mine?el('span',{class:'bad',style:'margin-right:auto'},`⚠ இந்தப் படியில் இன்னும் ${mine} விஷயம் உள்ளது — மேலே உள்ள பட்டியலைப் பாருங்கள். அடுத்த படிக்குச் செல்லலாம், ஆனால் video-க்கு முன் சரிசெய்ய வேண்டும்.`):'',nb))}}
 async function goStep(n){if(PL.on)stop();CURSTEP=n;$$('.step').forEach(x=>x.classList.toggle('on',x.id==='st'+n));$('#partBar').hidden=!(CUR.S&&n>=5&&n<=8);
  if(n===1)renderCont();if(n===2)renderReport();if(n===3)await renderImgs();if(n===4)renderChunks();if(n===5)showSegs();if(n===6)draw(PL.t);if(n===8)renderPub();
  await refreshFlow();window.scrollTo(0,0)}
@@ -1126,7 +1172,7 @@ async function renderCont(){const box=$('#contList');box.textContent='';const li
 $('#advBtn').onclick=()=>{const on=$('#st9').classList.contains('on');if(on)goStep(CURSTEP);else{$$('.step').forEach(x=>x.classList.toggle('on',x.id==='st9'));renderCsList();$('#brandIn').value=BRAND}};
 $('#sentBtn').onclick=async()=>{FLOW.sent=true;await saveFlow();await refreshFlow();goStep(2)};
 $('#skipImgs').onclick=async()=>{FLOW.imgSkip=true;await saveFlow();await refreshFlow()};
-$('#previewOk').onclick=async()=>{FLOW.preview=true;await saveFlow();await refreshFlow();toast('✓')};
+$('#previewOk').onclick=async()=>{FLOW.preview=true;await saveFlow();await refreshFlow();toast(DONE[6]?'✓ சரி — அடுத்து: 7. Video':'✓ குறித்துக்கொண்டது — ஆனால் முந்தைய படி இன்னும் முடியவில்லை (கீழே பாருங்கள்)')};
 $('#newSer').onclick=async()=>{CUR.S=null;CUR.P=null;CUR.TL=null;$('#partBar').hidden=true;await loadFlow();FLOW={saved:{},pub:{}};await saveFlow();goStep(1)};
 $('#brandIn').onchange=async e=>{BRAND=e.target.value.trim()||'தஃப்ஸீர் தமிழ்';await kset('brand',BRAND);draw(PL.t)};
 $('#themeSel').onchange=async e=>{THEME_SEL=e.target.value;await kset('theme',THEME_SEL);draw(PL.t)};
