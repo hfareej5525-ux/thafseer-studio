@@ -828,11 +828,13 @@ function draw(t){frame($('#cv'),t);if(CUR.TL)$('#tLbl').textContent=fmtT(t)+' / 
 
 /* ---------- audio playback ---------- */
 let srcs=[],dest=null;
-function playAudio(from,to,when){stopAudio();const C=ac();if(!dest)dest=C.createMediaStreamDestination();const out=C.createGain();out.connect(C.destination);out.connect(dest);srcs.push({stop(){setTimeout(()=>out.disconnect(),50)}});
+function playAudio(from,to,when){stopAudio();const C=ac();if(!dest)dest=C.createMediaStreamDestination();const out=C.createGain();out.connect(C.destination);out.connect(dest);srcs.push({stop(){setTimeout(()=>out.disconnect(),50)}});schedAudio(C,out,from,to,when,srcs)}
+/* the same sounds, for live play (AudioContext) or for the smooth export (OfflineAudioContext) */
+function schedAudio(C,out,from,to,when,keep){keep=keep||[];
  const at=x=>when+Math.max(0,x-from);
- const one=(x,t0)=>{const v=x&&CUR.V[x.key];if(!v||t0+v.buf.duration<=from||t0>=to)return;const n=C.createBufferSource();n.buffer=v.buf;n.connect(out);n.start(at(t0),Math.max(0,from-t0));srcs.push(n)};
+ const one=(x,t0)=>{const v=x&&CUR.V[x.key];if(!v||t0+v.buf.duration<=from||t0>=to)return;const n=C.createBufferSource();n.buffer=v.buf;n.connect(out);n.start(at(t0),Math.max(0,from-t0));keep.push(n)};
  CUR.TL.segs.forEach(s=>{if(s.subs)s.subs.forEach(u=>one(u.x,u.t0));else one(s.x,s.t0)});
- const amb=$('#ambSel').value;if(amb!=='none'){const b=ambBuf[amb]||(ambBuf[amb]=noise(amb,12)),n=C.createBufferSource(),g=C.createGain();g.gain.value=0.08;n.buffer=b;n.loop=true;n.connect(g);g.connect(out);n.start(when,from%12);n.stop(when+(to-from));srcs.push(n)}}
+ const amb=$('#ambSel').value;if(amb!=='none'){const b=ambBuf[amb]||(ambBuf[amb]=noise(amb,12)),n=C.createBufferSource(),g=C.createGain();g.gain.value=0.08;n.buffer=b;n.loop=true;n.connect(g);g.connect(out);n.start(when,from%12);n.stop(when+(to-from));keep.push(n)}}
 function stopAudio(){srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[]}
 const PL={on:false,t:0,from:0,to:0,c0:0,end:null,paint:null};
 const tick=new Worker(URL.createObjectURL(new Blob(['let i;onmessage=e=>{clearInterval(i);if(e.data)i=setInterval(()=>postMessage(0),e.data)}'],{type:'text/javascript'})));
@@ -844,6 +846,112 @@ $('#playBtn').onclick=()=>{if(!CUR.TL)return toast('முதலில் Script
 $('#seek').oninput=e=>{if(PL.on)stop();PL.t=+e.target.value;draw(PL.t)};
 
 /* ---------- export ---------- */
+/* ===== VEX: smooth offline video export (WebCodecs H.264 + AAC/Opus, own MP4 muxer) =====
+   Every frame is drawn and encoded one by one with an exact timestamp, so the video never
+   stutters even when the phone or laptop is slow; the sound is mixed offline, so it never crackles. */
+const VEX=(()=>{
+const u32=n=>[n>>>24&255,n>>>16&255,n>>>8&255,n&255],u16=n=>[n>>8&255,n&255],s4=s=>[...s].map(c=>c.charCodeAt(0));
+function cat(a){let n=0;for(const x of a)n+=x.length;const o=new Uint8Array(n);let p=0;for(const x of a){o.set(x,p);p+=x.length}return o}
+const B=a=>a instanceof Uint8Array?a:new Uint8Array(a);
+function box(t,...k){const b=cat(k.map(B));return cat([new Uint8Array(u32(b.length+8)),new Uint8Array(s4(t)),b])}
+const full=(t,v,f,...k)=>box(t,[v,f>>16&255,f>>8&255,f&255],...k);
+const MAT=[0x00010000,0,0,0,0x00010000,0,0,0,0x40000000].flatMap(u32);
+function stts(d){const e=[];for(const x of d){const l=e[e.length-1];if(l&&l[1]===x)l[0]++;else e.push([1,x])}return full('stts',0,0,u32(e.length),e.flatMap(([c,x])=>[...u32(c),...u32(x)]))}
+function desc(tag,body){return[tag,body.length,...body]}
+function sampleEntry(T){
+ if(T.kind==='video'){const avcC=box(T.codec.startsWith('avc')?'avcC':'vpcC',T.description);
+  return box(T.codec.startsWith('avc')?'avc1':'vp09',[0,0,0,0,0,0,...u16(1),...u16(0),...u16(0),...Array(12).fill(0),...u16(T.w),...u16(T.h),...u32(0x00480000),...u32(0x00480000),...u32(0),...u16(1),...Array(32).fill(0),...u16(0x18),...u16(0xffff)],avcC)}
+ const head=[0,0,0,0,0,0,...u16(1),...Array(8).fill(0),...u16(T.ch),...u16(16),...u16(0),...u16(0),...u32(T.rate*65536>>>0)];
+ if(T.codec==='opus'){const pre=T.preSkip||312;return box('Opus',head,box('dOps',[0,T.ch,...u16(pre),...u32(T.rate),...u16(0),0]))}
+ const asc=[...T.description],dsi=desc(5,asc),dcd=desc(4,[0x40,0x15,0,0,0,...u32(T.bitrate||160000),...u32(T.bitrate||160000),...dsi]),es=desc(3,[0,1,0,...dcd,...desc(6,[2])]);
+ return box('mp4a',head,full('esds',0,0,es))}
+function trak(T,id,offs){const n=T.samples.length,scale=T.scale,durT=T.samples.reduce((p,s)=>p+s.d,0),ms=Math.round(durT/scale*1000),vid=T.kind==='video';
+ const tk=full('tkhd',0,3,u32(0),u32(0),u32(id),u32(0),u32(ms),Array(8).fill(0),u16(0),u16(0),u16(vid?0:0x0100),u16(0),MAT,u32(vid?T.w*65536:0),u32(vid?T.h*65536:0));
+ const kids=[full('stsd',0,0,u32(1),sampleEntry(T)),stts(T.samples.map(s=>s.d))];
+ if(vid&&T.samples.some(s=>s.c)){const e=[];for(const s of T.samples){const l=e[e.length-1];if(l&&l[1]===s.c)l[0]++;else e.push([1,s.c])}kids.push(full('ctts',0,0,u32(e.length),e.flatMap(([c,x])=>[...u32(c),...u32(x)])))}
+ if(vid){const k=[];T.samples.forEach((s,i)=>s.k&&k.push(i+1));kids.push(full('stss',0,0,u32(k.length),k.flatMap(u32)))}
+ const big=offs.some(x=>x>0xffffffff);kids.push(full('stsc',0,0,u32(1),u32(1),u32(1),u32(1)),full('stsz',0,0,u32(0),u32(n),T.samples.flatMap(s=>u32(s.size!=null?s.size:s.data.length))),big?full('co64',0,0,u32(n),offs.flatMap(x=>[...u32(Math.floor(x/4294967296)),...u32(x>>>0)])):full('stco',0,0,u32(n),offs.flatMap(u32)));
+ const minf=box('minf',vid?full('vmhd',0,1,Array(8).fill(0)):full('smhd',0,0,[0,0,0,0]),box('dinf',full('dref',0,0,u32(1),full('url ',0,1))),box('stbl',...kids));
+ const mdia=box('mdia',full('mdhd',0,0,u32(0),u32(0),u32(scale),u32(durT),u16(0x55c4),u16(0)),full('hdlr',0,0,u32(0),s4(vid?'vide':'soun'),Array(12).fill(0),s4(vid?'VideoHandler':'SoundHandler'),[0]),minf);
+ const parts=[tk];if(T.shift){parts.push(box('edts',full('elst',0,0,u32(1),u32(ms),u32(T.shift),u16(1),u16(0))))}parts.push(mdia);return{box:box('trak',...parts),ms}}
+function moovBox(tracks,offs){const tr=tracks.map((T,i)=>trak(T,i+1,offs[i])),ms=Math.max(...tr.map(x=>x.ms));
+ return box('moov',full('mvhd',0,0,u32(0),u32(0),u32(1000),u32(ms),u32(0x00010000),u16(0x0100),Array(10).fill(0),MAT,Array(24).fill(0),u32(tracks.length+1)),...tr.map(x=>x.box))}
+/* tracks: [{kind,codec,description,w,h|rate,ch,scale,samples:[{data,d,k,c,t}]}] -> Blob */
+function mux(tracks){const ftyp=box('ftyp',s4('isom'),u32(512),s4('isomiso2avc1mp41'));
+ const order=[];tracks.forEach((T,ti)=>T.samples.forEach((s,i)=>order.push([s.t/T.scale,ti,i])));order.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const build=base=>{let p=base;const offs=tracks.map(()=>[]);for(const[,ti,i]of order){offs[ti][i]=p;p+=tracks[ti].samples[i].data.length}return moovBox(tracks,offs)};
+ let total=0;for(const T of tracks)for(const s of T.samples)total+=s.data.length;
+ const m0=build(0),head=ftyp.length+m0.length+8,moov=build(head);
+ const big=total+8>0xffffffff;if(big)throw new Error('video too large');
+ return new Blob([ftyp,moov,new Uint8Array([...u32(total+8),...s4('mdat')]),...order.map(([,ti,i])=>tracks[ti].samples[i].data)],{type:'video/mp4'})}
+
+const VC=['avc1.640028','avc1.4d0028','avc1.42e028','avc1.640033','avc1.4d0033'];
+async function pickVideo(w,h,fps,bps){if(typeof VideoEncoder==='undefined')return null;
+ for(const codec of VC)for(const hw of['prefer-hardware','no-preference']){const c={codec,width:w,height:h,bitrate:bps,framerate:fps,bitrateMode:'variable',latencyMode:'quality',hardwareAcceleration:hw,avc:{format:'avc'}};
+  try{const r=await VideoEncoder.isConfigSupported(c);if(r.supported)return r.config||c}catch(e){}}return null}
+async function pickAudio(rate,ch){if(typeof AudioEncoder==='undefined')return null;
+ for(const codec of['mp4a.40.2','opus']){const c={codec,sampleRate:rate,numberOfChannels:ch,bitrate:160000};try{const r=await AudioEncoder.isConfigSupported(c);if(r.supported)return c}catch(e){}}return null}
+const ok=()=>typeof VideoEncoder!=='undefined'&&typeof AudioEncoder!=='undefined'&&typeof VideoFrame!=='undefined';
+async function supported(w,h){if(!ok())return false;return!!((await pickVideo(w,h,30,8e6))&&(await pickAudio(48000,2)))}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function encAudio(ab){const rate=ab.sampleRate,acfg=await pickAudio(rate,2);if(!acfg)throw new Error('AudioEncoder இல்லை');
+ const A={kind:'audio',codec:acfg.codec==='opus'?'opus':'aac',rate,ch:2,scale:rate,bitrate:acfg.bitrate,samples:[],description:null};let err=null;
+ const u8=x=>new Uint8Array(x instanceof ArrayBuffer?x:x.buffer.slice(x.byteOffset,x.byteOffset+x.byteLength));
+ const ae=new AudioEncoder({output:(ch,md)=>{if(md&&md.decoderConfig&&md.decoderConfig.description&&!A.description)A.description=u8(md.decoderConfig.description);
+   const d=new Uint8Array(ch.byteLength);ch.copyTo(d);A.samples.push({data:d,dur:ch.duration})},error:e=>err=e});
+ ae.configure(acfg);const L=ab.getChannelData(0),R=ab.numberOfChannels>1?ab.getChannelData(1):L,F=4096;
+ for(let i=0;i<ab.length;i+=F){const n=Math.min(F,ab.length-i),buf=new Float32Array(n*2);buf.set(L.subarray(i,i+n),0);buf.set(R.subarray(i,i+n),n);
+  const ad=new AudioData({format:'f32-planar',sampleRate:rate,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i/rate*1e6),data:buf});ae.encode(ad);ad.close();if(ae.encodeQueueSize>20)await wait(0);if(err)throw err}
+ await ae.flush();ae.close();if(err)throw err;
+ if(A.codec==='aac'&&!A.description){const fi=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000].indexOf(rate);A.description=new Uint8Array([(2<<3)|(fi>>1),((fi&1)<<7)|(2<<3)])}
+ if(A.codec==='opus'&&A.description&&A.description.length>=12)A.preSkip=A.description[10]|(A.description[11]<<8);
+ let t=0;for(const s of A.samples){const d=s.dur?Math.round(s.dur*rate/1e6):(A.codec==='aac'?1024:960);s.d=d||1024;s.t=t;t+=s.d}return A}
+/* a video being made frame by frame. sink (optional) = {write(Uint8Array|Blob), seekWrite(pos,Uint8Array)}: then the file is written to disk
+   while it is made (moov at the end), so long videos do not fill the memory. Without a sink finish() returns a Blob. */
+async function session(o){const fps=o.fps||30,vcfg=await pickVideo(o.w,o.h,fps,o.vbps||8e6);if(!vcfg)throw new Error('VideoEncoder இல்லை');
+ const V={kind:'video',codec:vcfg.codec,w:o.w,h:o.h,scale:fps*1000,samples:[],description:null},sink=o.sink||null;let verr=null,n=0,pos=0;
+ const put=d=>{sink.write(d);pos+=d.length};
+ if(sink){put(box('ftyp',s4('isom'),u32(512),s4('isomiso2avc1mp41')));V.mdat=pos;put(new Uint8Array([0,0,0,1,...s4('mdat'),0,0,0,0,0,0,0,0]))}
+ const ve=new VideoEncoder({output:(ch,md)=>{if(md&&md.decoderConfig&&md.decoderConfig.description&&!V.description){const x=md.decoderConfig.description;V.description=new Uint8Array(x instanceof ArrayBuffer?x:x.buffer.slice(x.byteOffset,x.byteOffset+x.byteLength))}
+   const d=new Uint8Array(ch.byteLength);ch.copyTo(d);if(sink){V.samples.push({size:d.length,off:pos,pts:ch.timestamp,k:ch.type==='key'});put(d)}else V.samples.push({data:d,pts:ch.timestamp,k:ch.type==='key'})},error:e=>verr=e});
+ ve.configure(vcfg);
+ const S={get frames(){return n},
+  async add(cv){if(verr)throw verr;const vf=new VideoFrame(cv,{timestamp:Math.round(n*1e6/fps),duration:Math.round(1e6/fps)});ve.encode(vf,{keyFrame:n%(fps*2)===0});vf.close();n++;while(ve.encodeQueueSize>3)await wait(2)},
+  abort(){try{ve.close()}catch(e){}},
+  async finish(audio){await ve.flush();ve.close();if(verr)throw verr;if(!V.description)throw new Error('H.264 விவரம் கிடைக்கவில்லை');
+   /* decode order = output order; durations constant; composition offsets if the encoder reordered frames */
+   const fd=1000,ptsT=V.samples.map(s=>Math.round(s.pts*fps/1e6)*fd);let shift=0;V.samples.forEach((s,i)=>{shift=Math.max(shift,i*fd-ptsT[i])});
+   V.samples.forEach((s,i)=>{s.d=fd;s.t=i*fd;s.c=ptsT[i]+shift-i*fd});if(shift)V.shift=shift;
+   const A=audio?(audio.kind?audio:await encAudio(audio)):null,tracks=A?[V,A]:[V];
+   if(!sink)return mux(tracks);
+   if(A)for(const s of A.samples){s.size=s.data.length;s.off=pos;put(s.data);s.data=null}
+   const mdatLen=pos-V.mdat,moov=moovBox(tracks,tracks.map(T=>T.samples.map(x=>x.off)));put(moov);
+   const L=[0,0,0,0,...u32(mdatLen)];if(mdatLen>0xffffffff){const hi=Math.floor(mdatLen/4294967296);L.splice(0,4,...u32(hi))}
+   await sink.seekWrite(V.mdat+8,new Uint8Array(L));return{bytes:pos}}};
+ return S}
+/* opts: {w,h,fps,dur|parts,draw:t=>canvas, audio:AudioBuffer|null, vbps, onProg(frac,label,part), cancelled:()=>bool} */
+async function encode(o){const fps=o.fps||30;
+ const audio=o.audioTrack||(o.audio?await encAudio(o.audio):null);
+ const S=await session({w:o.w,h:o.h,fps,vbps:o.vbps});const t0=performance.now();
+ /* parts: several pieces one after another (e.g. a full surah); each may need an async prepare() */
+ const parts=o.parts||[{dur:o.dur,draw:o.draw}];let acc=0;const starts=parts.map(p=>{const f=Math.round(acc*fps);acc+=p.dur;return f});const NN=Math.max(1,Math.round(acc*fps));let pi=-1;
+ for(let i=0;i<NN;i++){if(o.cancelled&&o.cancelled()){S.abort();throw new Error('நிறுத்தப்பட்டது')}
+  while(pi+1<parts.length&&i>=starts[pi+1]){pi++;if(parts[pi].prepare)await parts[pi].prepare()}
+  await S.add(parts[pi].draw((i-starts[pi])/fps));
+  if(i%10===0){const el=(performance.now()-t0)/1000,left=i?el/i*(NN-i):0;o.onProg&&o.onProg(i/NN,`${Math.round(i/NN*100)}% · ${Math.ceil(left)} வினாடி மீதம்`,pi);await wait(0)}}
+ o.onProg&&o.onProg(1,'MP4 சேர்க்கிறது…');await wait(0);return S.finish(audio)}
+
+/* small offline mixer helper: schedule(ctx,out) adds the sounds; returns an AudioBuffer at 48 kHz stereo */
+async function mix(dur,schedule,lead){lead=lead||0;const L=Math.round(lead*48000),N=Math.max(1,Math.ceil(dur*48000)),C=new OfflineAudioContext(2,N+L,48000),out=C.createGain();out.connect(C.destination);await schedule(C,out,lead);const r=await C.startRendering();if(!L)return r;
+ const o=new AudioBuffer({length:N,numberOfChannels:2,sampleRate:48000});for(let c=0;c<2;c++)o.getChannelData(c).set(r.getChannelData(c).subarray(L,L+N));return o}
+function concat(bufs){const n=bufs.reduce((p,b)=>p+b.length,0),o=new AudioBuffer({length:Math.max(1,n),numberOfChannels:2,sampleRate:48000});let p=0;
+ for(const b of bufs){for(let c=0;c<2;c++)o.getChannelData(c).set(b.getChannelData(Math.min(c,b.numberOfChannels-1)),p);p+=b.length}return o}
+return{ok,supported,encode,session,encAudio,mix,mux,concat}})();
+
+const VBPS=(q,k)=>Math.round((q<1?6e6:10e6)*(k||1));
+async function vexOK(cv){try{return await VEX.supported(cv.width,cv.height)}catch(e){return false}}
+const offAudio=(from,to,cut)=>VEX.mix(cut||to-from,(C,out)=>{schedAudio(C,out,from,to,0);if(cut){out.gain.setValueAtTime(1,to-from);out.gain.linearRampToValueAtTime(0,to-from+0.08)}});
 let DL=null,CANCEL=false;(async()=>{try{if(window.claude&&claude.use)DL=await claude.use('downloads')}catch(e){DL=null}})();
 const MIME=()=>['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
 function recorder(cv,bps){ac();if(!dest)dest=ac().createMediaStreamDestination();const mime=MIME(),chunks=[];
@@ -856,7 +964,10 @@ async function saveFile(name,data,st){if(DL){try{await DL.save({filename:name,da
 function addSave(label,name,v,partN){const st=el('span',{class:'mut'},'');$('#saves').append(el('div',{class:'seg'},el('button',{class:'btn pri',on:{click:async e=>{if(await saveFile(name,v.blob,st)){e.target.textContent='✓ சேமித்தது';if(partN){FLOW.saved[partN]=true;await saveFlow();refreshFlow()}}}}},'⬇ '+label),el('span',{},`${name} (${(v.blob.size/1048576).toFixed(1)} MB)`),st))}
 function busy(b){['#exOne','#exAll','#exFull','#exCover'].forEach(s=>$(s).disabled=b);$('#exStop').hidden=!b}
 $('#exStop').onclick=()=>{CANCEL=true;if(PL.on)stop(false)};
-async function renderPart(q){await document.fonts.ready;const cv=document.createElement('canvas');cv.width=Math.round(1080*q);cv.height=Math.round(1920*q);build();frame(cv,0);
+async function renderPart(q){await document.fonts.ready;const cv=document.createElement('canvas');cv.width=Math.round(1080*q/2)*2;cv.height=Math.round(1920*q/2)*2;build();frame(cv,0);
+ if(await vexOK(cv)){try{const dur=CUR.TL.dur,audio=await offAudio(0,dur),n=CUR.P.part;
+   const blob=await VEX.encode({w:cv.width,h:cv.height,fps:30,dur,audio,vbps:VBPS(q),draw:t=>{frame(cv,t);return cv},onProg:(f,l)=>{$('#exSt').textContent=`உருவாக்குகிறது: பகுதி ${n} · ${l}`;draw(f*dur)},cancelled:()=>CANCEL});
+   return{blob,ext:'mp4'}}catch(e){if(CANCEL)throw e;console.warn('VEX',e);$('#exSt').textContent='பழைய முறைக்கு மாறுகிறது… ('+e.message+')'}}
  const r=recorder(cv,q<1?5e6:8e6),iv=setInterval(()=>{if(PL.on){$('#exSt').textContent=`உருவாக்குகிறது: பகுதி ${CUR.P.part} · ${fmtT(PL.t)} / ${fmtT(CUR.TL.dur)}`;draw(PL.t)}},500);
  await playUntilEnd(t=>frame(cv,t));clearInterval(iv);r.stop();return r.done}
 const partName=(P,ext)=>`${safe(surahName(P))} ${P.part} - ${safe(P.title)}.${ext}`;
@@ -872,11 +983,19 @@ $('#exFull').onclick=async()=>{const S=CUR.S;if(!S)return;const items=S.items.fi
  busy(true);CANCEL=false;await document.fonts.ready;const q=+$('#qSel').value,wide=$('#fullAsp').value==='wide',inner=document.createElement('canvas');inner.width=Math.round(1080*q);inner.height=Math.round(1920*q);
  const outC=wide?document.createElement('canvas'):inner;if(wide){outC.width=Math.round(1920*q);outC.height=Math.round(1080*q)}
  const paint=t=>{frame(inner,t);if(wide)compose(outC,inner)};await selectPart(S.items.indexOf(items[0]));build({compile:true,last:items.length===1});paint(0);
- const r=recorder(outC,wide?(q<1?3.5e6:5e6):(q<1?3e6:4.5e6)),chap=[];let elapsed=0;
+ let v=null,chap=[],elapsed=0;
+ if(await vexOK(outC)){try{const auds=[];for(let k=0;k<items.length&&!CANCEL;k++){await selectPart(S.items.indexOf(items[k]));build({compile:true,last:k===items.length-1});chap.push({t:elapsed,P:CUR.P});$('#exSt').textContent=`முழு சூரா: ஒலி சேர்க்கிறது ${k+1}/${items.length}`;const a=await offAudio(0,CUR.TL.dur);auds.push(a);elapsed+=a.length/48000}
+   if(CANCEL)throw new Error('நிறுத்தப்பட்டது');
+   const parts=items.map((it,k)=>({dur:auds[k].length/48000,prepare:async()=>{await selectPart(S.items.indexOf(it));build({compile:true,last:k===items.length-1})},draw:t=>{paint(t);return outC}}));
+   const blob=await VEX.encode({w:outC.width,h:outC.height,fps:30,parts,audio:VEX.concat(auds),vbps:VBPS(q,0.6),onProg:(f,l,pi)=>{$('#exSt').textContent=`முழு சூரா: பகுதி ${(pi||0)+1}/${items.length} · ${l}`},cancelled:()=>CANCEL});v={blob,ext:'mp4'}}
+  catch(e){if(CANCEL){busy(false);$('#exSt').textContent='நிறுத்தப்பட்டது.';return}console.warn('VEX',e);v=null;chap=[];elapsed=0;await selectPart(S.items.indexOf(items[0]));build({compile:true,last:items.length===1});paint(0)}}
+ if(!v){
+ const r=recorder(outC,wide?(q<1?3.5e6:5e6):(q<1?3e6:4.5e6));
  for(let k=0;k<items.length&&!CANCEL;k++){await selectPart(S.items.indexOf(items[k]));build({compile:true,last:k===items.length-1});chap.push({t:elapsed,P:CUR.P});
   const iv=setInterval(()=>{if(PL.on)$('#exSt').textContent=`முழு சூரா: பகுதி ${k+1}/${items.length} · மொத்தம் ${fmtT(elapsed+PL.t)}`},1000);
   await playUntilEnd(paint);clearInterval(iv);elapsed+=CUR.TL.dur}
- r.stop();const v=await r.done;busy(false);if(CANCEL){$('#exSt').textContent='நிறுத்தப்பட்டது.';return}
+ r.stop();v=await r.done}
+ busy(false);if(CANCEL){$('#exSt').textContent='நிறுத்தப்பட்டது.';return}
  CHAPTERS=chap;const P=items[0].P;addSave('முழு சூரா',`${safe(surahName(P))} - முழு தஃப்ஸீர் ${wide?'16x9':'9x16'}.${v.ext}`,v);$('#exSt').textContent=`✓ முழு சூரா video தயார் (${fmtT(elapsed)}). ④ Publish-இல் chapters தயார்.`;renderPub()};
 function compose(o,inner){const c=o.getContext('2d'),w=o.width,h=o.height;c.save();c.filter='blur(18px) brightness(0.45)';const sc=w/inner.width;c.drawImage(inner,0,(h-inner.height*sc)/2,w,inner.height*sc);c.restore();
  const ih=h,iw=inner.width*h/inner.height,x=(w-iw)/2;c.drawImage(inner,x,0,iw,ih);c.strokeStyle=GOLD;c.lineWidth=Math.max(2,w/600);c.strokeRect(x,0,iw,ih);
@@ -910,6 +1029,8 @@ function extrasCard(P,S){const st=el('span',{class:'mut'},'');
 async function statusClip(st){const P=CUR.P;build();const S=CUR.TL.segs,a=S.find(z=>z.k==='arabic');if(!a)throw new Error('ஆயத் இல்லை');const m=S.find(z=>z.k==='meaning'&&z.t0>a.t0)||a;
  const from=Math.max(0,a.t0-0.15),to=Math.min(CUR.TL.dur,from+45,Math.max(m.t1+0.5,from+8)),len=to-from;
  await document.fonts.ready;const q=+$('#qSel').value,cv=document.createElement('canvas');cv.width=Math.round(1080*q/2)*2;cv.height=Math.round(1920*q/2)*2;const ov=t=>{frame(cv,t);statusOverlay(cv,t-from,len)};ov(from);
+ if(await vexOK(cv)){try{const audio=await offAudio(from,to,len+2.5);if(st)st.textContent='Status clip உருவாக்குகிறது…';
+   const blob=await VEX.encode({w:cv.width,h:cv.height,fps:30,audio,vbps:VBPS(q,0.6),parts:[{dur:len,draw:t=>{ov(from+t);return cv}},{dur:2.5,draw:t=>{frame(cv,to);statusOverlay(cv,len+t,len,true);return cv}}],onProg:(f,l)=>{if(st)st.textContent='Status clip: '+l}});return{blob,ext:'mp4'}}catch(e){console.warn('VEX',e)}}
  const r=recorder(cv,q<1?4e6:6e6);if(st)st.textContent='Status clip உருவாக்குகிறது…';await new Promise(res=>{PL.end=e=>res(e);play(from,to,ov)});
  // closing card: 2.5 s
  const t0=performance.now();await new Promise(res=>{const iv=setInterval(()=>{const e=(performance.now()-t0)/1000;statusOverlay(cv,len+e,len,true);if(e>2.5){clearInterval(iv);res()}},33)});r.stop();return r.done}
