@@ -310,7 +310,7 @@ async function ingest(text){const blocks=splitBlocks(text);if(!blocks.length)ret
  await kset('ser_'+key,S);const list=(await kget('serList'))||[];if(!list.includes(key))list.unshift(key);await kset('serList',list.slice(0,60));
  return{S,added:items}}
 function expand(S){const parts=Object.keys(S.texts).map(Number).sort((a,b)=>a-b);S.items=parts.map(n=>Object.assign({n,text:S.texts[n]},parse(S.texts[n])));return S}
-async function openSeries(key,toPart){let S=await kget('ser_'+key);if(!S)return;expand(S);CUR.S=S;await fillSaved();$('#savedSel').value=key;
+async function openSeries(key,toPart){let S=await kget('ser_'+key);if(!S)return;expand(S);CUR.S=S;await loadFlow();await fillSaved();$('#savedSel').value=key;
  const sel=$('#partSel');sel.textContent='';S.items.forEach((it,i)=>sel.append(el('option',{value:i},`பகுதி ${it.n}/${S.total} · ${rangeTxt(it.P)} · ${it.P.title||''}`)));
  $('#partBar').hidden=!(CURSTEP>=5&&CURSTEP<=8);$('#serName').textContent=S.name||'';const i=Math.max(0,S.items.findIndex(x=>x.n===toPart));await selectPart(i<0?0:i);renderReport();renderChunks()}
 async function selectPart(i){if(PL.on)stop();CUR.i=i;$('#partSel').value=i;const it=CUR.S.items[i];CUR.P=it.P;await loadVoice(it.P);await loadImgs(it.P);build();renderPartInfo();renderPub();showSegs();draw(0)}
@@ -1116,7 +1116,7 @@ function renderPub(){const box=$('#pub');box.textContent='';const P=CUR.P,S=CUR.
    f('Description',`${name} முழுவதும் — ஒவ்வொரு ஆயத்தும் ஓதப்பட்டு தமிழில் விளக்கப்படுகிறது.\n\n⏱ பகுதிகள்\n${ch}\n\nஆதாரம்: ${P.source||''}\nஅரபு உரை: Tanzil Quran Text (tanzil.net)${qariCredit()?'\n'+qariCredit():''}\n\n${tags}`))}}
 
 /* ---------- tabs + init ---------- */
-const STEPS=['சூரா','Scripts','படங்கள்','குரல்','சரிபார்ப்பு','முன்னோட்டம்','Video','வெளியீடு'];let FLOW={},CURSTEP=1;
+const STEPS=['சூரா','Scripts','படங்கள்','குரல்','சரிபார்ப்பு','முன்னோட்டம்','Video','வெளியீடு'];let FLOW={saved:{},pub:{},verified:{}},CURSTEP=1;
 async function loadFlow(){FLOW=(await kget('flow_'+(CUR.S?CUR.S.key:'new')))||{};FLOW.saved=FLOW.saved||{};FLOW.pub=FLOW.pub||{};FLOW.verified=FLOW.verified||{}}
 const saveFlow=()=>kset('flow_'+(CUR.S?CUR.S.key:'new'),FLOW);
 async function stepDone(n){const S=CUR.S;switch(n){
@@ -1126,7 +1126,7 @@ async function stepDone(n){const S=CUR.S;switch(n){
  case 4:{for(const it of S.items){const v=await voiceOf(it.P);if(it.P.seq.some(x=>!v[x.key]))return false}return true}
  case 5:{for(const it of S.items)if((await unchecked(it.P)).length)return false;return true}
  case 6:return !!FLOW.preview;
- case 7:return S.items.every(it=>FLOW.saved[it.n]);
+ case 7:return S.items.every(it=>(FLOW.saved||{})[it.n]);
  default:return false}}
 let DONE=[];
 /* every step is open; what is still wrong or missing is listed here, each with a jump (and an automatic fix where the app can do it) */
@@ -1141,7 +1141,7 @@ async function issues(){const S=CUR.S,L=[];if(!S)return[{step:1,txt:'சூர�
   if(!(FLOW.verified&&FLOW.verified[P.part]))L.push({step:5,it,txt:`பகுதி ${it.n}: பொருள் சரிபார்ப்பு (Gemini) செய்யவில்லை`,why:'இதை app தானாகச் செய்ய முடியாது: புத்தகப் படங்கள் உங்கள் Gemini chat-இல் உள்ளன, app-இடம் இல்லை.'});
   else{const ok=await okOf(P),ur=P.seq.filter(x=>x.k==='rec'&&v[x.key]&&!v[x.key].src&&!ok[x.key]).length;if(ur)L.push({step:5,it,txt:`பகுதி ${it.n}: AI ஓதிய ${ur} ஆயத்தை ☑ சரிபார்க்கவில்லை`})}}
  if(!FLOW.preview)L.push({step:6,txt:'முன்னோட்டம் பார்த்து "சரி" அழுத்தவில்லை',soft:1});
- for(const it of S.items)if(!FLOW.saved[it.n])L.push({step:7,it,txt:`பகுதி ${it.n}: video இன்னும் சேமிக்கவில்லை`,soft:1});
+ for(const it of S.items)if(!(FLOW.saved||{})[it.n])L.push({step:7,it,txt:`பகுதி ${it.n}: video இன்னும் சேமிக்கவில்லை`,soft:1});
  return L}
 async function fixIssue(x,st){st.className='mut';try{
  if(x.fix==='qari'){st.textContent=' ஓதல் பெறுகிறது…';await renderChunks();await refreshFlow();return}
@@ -1150,7 +1150,8 @@ async function fixIssue(x,st){st.className='mut';try{
   const sub=[...idx].sort((a,b)=>a-b).filter(i=>P.seq[i].k!=='rec').map(i=>({ii,x:P.seq[i]}));await ttsChunk(sub,st);await refreshFlow();return}}catch(e){st.className='bad';st.textContent=' ⚠ '+e.message}}
 async function jumpTo(x){if(x.it&&CUR.S){const i=CUR.S.items.indexOf(x.it);if(i>=0&&CUR.i!==i)await selectPart(i)}await goStep(x.step)}
 let ISS=[];
-async function refreshFlow(){const nav=$('#steps');DONE=[];for(let n=1;n<=8;n++)DONE[n]=CUR.S||n===1?await stepDone(n):false;ISS=await issues();
+async function refreshFlow(){try{await refreshFlow0()}catch(e){console.error('refreshFlow',e);const nav=$('#steps');if(nav&&!nav.children.length)STEPS.forEach((t,i)=>{const b=el('button',{},`${i+1}. ${t}`);b.onclick=()=>goStep(i+1);nav.append(b)})}}
+async function refreshFlow0(){const nav=$('#steps');DONE=[];for(let n=1;n<=8;n++)DONE[n]=CUR.S||n===1?await stepDone(n):false;ISS=await issues();
  const bad=n=>ISS.some(x=>x.step===n&&!x.soft);
  nav.textContent='';for(let n=1;n<=8;n++){const b=el('button',{class:(n===CURSTEP?'on ':'')+(DONE[n]?'done':'')},`${DONE[n]?'✓':bad(n)?'⚠':'●'} ${n}. ${STEPS[n-1]}`);b.onclick=()=>goStep(n);nav.append(b)}
  const box=$('#issueBox');box.textContent='';const hard=ISS.filter(x=>!x.soft);
@@ -1173,7 +1174,7 @@ $('#advBtn').onclick=()=>{const on=$('#st9').classList.contains('on');if(on)goSt
 $('#sentBtn').onclick=async()=>{FLOW.sent=true;await saveFlow();await refreshFlow();goStep(2)};
 $('#skipImgs').onclick=async()=>{FLOW.imgSkip=true;await saveFlow();await refreshFlow()};
 $('#previewOk').onclick=async()=>{FLOW.preview=true;await saveFlow();await refreshFlow();toast(DONE[6]?'✓ சரி — அடுத்து: 7. Video':'✓ குறித்துக்கொண்டது — ஆனால் முந்தைய படி இன்னும் முடியவில்லை (கீழே பாருங்கள்)')};
-$('#newSer').onclick=async()=>{CUR.S=null;CUR.P=null;CUR.TL=null;$('#partBar').hidden=true;await loadFlow();FLOW={saved:{},pub:{}};await saveFlow();goStep(1)};
+$('#newSer').onclick=async()=>{CUR.S=null;CUR.P=null;CUR.TL=null;$('#partBar').hidden=true;await loadFlow();FLOW={saved:{},pub:{},verified:{}};await saveFlow();goStep(1)};
 $('#brandIn').onchange=async e=>{BRAND=e.target.value.trim()||'தஃப்ஸீர் தமிழ்';await kset('brand',BRAND);draw(PL.t)};
 $('#themeSel').onchange=async e=>{THEME_SEL=e.target.value;await kset('theme',THEME_SEL);draw(PL.t)};
 $('#csPrompt').onclick=()=>{const n=$('#csName').value.trim(),d=$('#csDesc').value.trim();if(!n||!d)return toast('பெயரும் விவரமும் எழுதுங்கள்');
