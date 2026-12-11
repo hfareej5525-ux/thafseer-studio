@@ -470,11 +470,17 @@ Check every Tamil line (CONTEXT, MEANING, INSIGHT, narration lines, LESSON, WORD
 List ONLY the lines that need a change: the line, what the book says, and the corrected line.
 If anything changes, give the COMPLETE corrected script of part ${P.part} in one code block.
 End with exactly one line: RESULT: OK  or  RESULT: CHANGES`;
-function renderVerify(){const box=$('#verifyBox');if(!box)return;box.textContent='';const P=CUR.P;if(!P)return;const ok=!!(FLOW.verified&&FLOW.verified[P.part]);
- box.append(el('div',{class:'card',style:'background:var(--pan2)'},el('b',{},`பகுதி ${P.part}: ${P.title||''}`),
-  el('div',{class:'row'},el('button',{class:'btn pri',on:{click:()=>copy(verifyPrompt(P))}},'📋 சரிபார்ப்பு கேள் (Gemini)'),
-   ok?el('span',{class:'ok'},'✅ பொருள் சரிபார்க்கப்பட்டது'):el('button',{class:'btn',on:{click:async()=>{FLOW.verified=FLOW.verified||{};FLOW.verified[P.part]=true;await saveFlow();renderVerify();showSegs();refreshFlow()}}},'✅ Gemini: RESULT: OK — சரி')),
-  ok?el('button',{class:'btn',style:'font-size:12px',on:{click:async()=>{delete FLOW.verified[P.part];await saveFlow();renderVerify();showSegs();refreshFlow()}}},'↺ மீண்டும் சரிபார்க்க'):''))}
+/* step 5 shows EVERY part, so it is clear which part still needs its meaning check */
+async function renderVerify(){const box=$('#verifyBox');if(!box||!CUR.S)return;const S=CUR.S,rows=[],left=[];
+ for(const it of S.items){const P=it.P,ok=!!(FLOW.verified&&FLOW.verified[P.part]),un=await unchecked(P),recs=un.filter(x=>x.n!=='பொருள்').length;if(un.length)left.push(P.part);
+  const setOk=async v=>{FLOW.verified=FLOW.verified||{};if(v)FLOW.verified[P.part]=true;else delete FLOW.verified[P.part];await saveFlow();renderVerify();showSegs();refreshFlow()};
+  rows.push(el('div',{class:'card',style:'background:var(--pan2);'+(P===CUR.P?'border:2px solid var(--acc,#e0b85a)':'')},
+   el('b',{},`${ok&&!recs?'✅':'⬜'} பகுதி ${P.part}/${S.total}: ${P.title||''}`),
+   el('div',{class:'row'},el('button',{class:'btn pri',on:{click:()=>{copy(verifyPrompt(P));toast(`பகுதி ${P.part} சரிபார்ப்பு copy ஆனது — Gemini-இல் paste`)}}},'📋 சரிபார்ப்பு கேள் (Gemini)'),
+    ok?el('span',{class:'ok'},'✅ பொருள் சரி'):el('button',{class:'btn',on:{click:()=>setOk(true)}},'✅ Gemini: RESULT: OK — சரி'),
+    ok?el('button',{class:'btn',style:'font-size:12px',on:{click:()=>setOk(false)}},'↺ மீண்டும்'):''),
+   recs?el('div',{class:'bad'},`⚠ ${recs} ஆயத்தின் ஓதல் இன்னும் இல்லை — படி 4-இல் இந்தப் பகுதியைத் திறந்து 🔄 அழுத்துங்கள் / audio ஏற்றுங்கள்.`):''))}
+ box.textContent='';box.append(el('div',{class:left.length?'bad':'ok',style:'margin:6px 0;font-weight:600'},left.length?`இன்னும் முடிக்க வேண்டியவை: பகுதி ${left.join(', ')} — எல்லாப் பகுதிகளும் ✅ ஆனால் மட்டுமே படி 6 திறக்கும்.`:'✓ எல்லாப் பகுதிகளும் சரிபார்க்கப்பட்டன — அடுத்த படிக்குச் செல்லலாம்.'),...rows)}
 async function showSegs(){const box=$('#segList');box.textContent='';const P=CUR.P;if(!P)return;const ok=await okOf(P);if(CUR.P!==P)return;
  const un=await unchecked(P);renderVerify();$('#chkSum').textContent=un.length?(un.some(x=>x.n==='பொருள்')&&un.length===1?`பகுதி ${P.part}: பொருள் சரிபார்ப்பு மட்டும் மீதம்.`:`பகுதி ${P.part}: இன்னும் ${un.length} சரிபார்க்க வேண்டும்.`):`✓ பகுதி ${P.part} முழுவதும் சரிபார்க்கப்பட்டது.`;
  if(P.word){const cb=el('input',{type:'checkbox'});cb.checked=!!ok.word;cb.onchange=async()=>{const o=await okOf(P);if(cb.checked)o.word=true;else delete o.word;await kset('ok_'+P.id,o);showSegs();refreshFlow()};
