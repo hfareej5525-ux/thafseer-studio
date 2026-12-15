@@ -324,7 +324,7 @@ $('#savedSel').onchange=e=>{if(e.target.value)openSeries(e.target.value)};
 
 /* ---------- ① script ---------- */
 $('#cpSurah').onclick=()=>{const v=$('#surahIn').value.trim();if(!v)return toast('சூரா பெயர்/எண் எழுதுங்கள்');const sc={...LIB.scenes,...CSC},cs=Object.keys(sc).map(k=>`${k} (${sc[k].desc||''})`),im=Object.keys(LIB.images).slice(-80).map(k=>`${k} — ${LIB.images[k].desc||''}`);
- copy('SURAH '+v+(cs.length?'\n\nஎன் கூடுதல் காட்சிகள் ([scene …] ஆகப் பயன்படுத்தலாம்): '+cs.join(', '):'')+(im.length?'\n\nநூலகத்தில் ஏற்கனவே உள்ள படங்கள் — பொருந்தினால் புதிய IMG உருவாக்காமல் [img id] ஆகப் பயன்படுத்து:\n'+im.join('\n'):''))};
+ copy('SURAH '+v+'\n\n'+hookPlan()+(cs.length?'\n\nஎன் கூடுதல் காட்சிகள் ([scene …] ஆகப் பயன்படுத்தலாம்): '+cs.join(', '):'')+(im.length?'\n\nநூலகத்தில் ஏற்கனவே உள்ள படங்கள் — பொருந்தினால் புதிய IMG உருவாக்காமல் [img id] ஆகப் பயன்படுத்து:\n'+im.join('\n'):''))};
 $('#cpNext').onclick=()=>copy('தொடர்');
 $('#cpSkill').onclick=()=>copy(SKILL);
 $('#clearBtn').onclick=()=>{$('#scriptIn').value=''};
@@ -457,6 +457,11 @@ async function ttsInit(){const t=await kget('tts');if(t)TTS=Object.assign(TTS,t)
 const QARI=[['Alafasy_128kbps','மிஷாரி ராஷித் அல்-அஃபாஸி','Mishary Rashid Alafasy'],['Husary_128kbps','மஹ்மூத் கலீல் அல்-ஹுஸரி','Mahmoud Khalil Al-Husary'],['Minshawy_Murattal_128kbps','முஹம்மத் ஸித்தீக் அல்-மின்ஷாவி','Muhammad Siddiq Al-Minshawi'],
  ['Abdul_Basit_Murattal_192kbps','அப்துல் பாஸித் அப்துஸ் ஸமத்','Abdul Basit Abdus Samad'],['Abdurrahmaan_As-Sudais_192kbps','அப்துர் ரஹ்மான் அஸ்-ஸுதைஸ்','Abdur-Rahman As-Sudais'],['Maher_AlMuaiqly_64kbps','மாஹிர் அல்-முஐக்லி','Maher Al-Muaiqly'],
  ['Saood_ash-Shuraym_128kbps','ஸஊத் அஷ்-ஷுரைம்','Saud Ash-Shuraim'],['Yasser_Ad-Dussary_128kbps','யாஸிர் அத்-தவ்ஸரி','Yasser Ad-Dosari'],['ai','AI குரல் (AI Studio-வில் ஓதல்)','']];
+/* rotating Tamil hook styles: every part opens in a different way, all from the tafsir book itself */
+const TF_HOOKS=['ஒரு அதிர்ச்சிக் கேள்வி (உதா: "ஒரு அணு அளவு நன்மைக்கும் கணக்கு உண்டா?")','"நீங்கள் நினைப்பது தவறு" — பரவலான தவறான எண்ணத்தைத் திருத்துவது','எண்ணிக்கை hook (உதா: "வெற்றியாளரின் 3 அடையாளங்கள் — உங்களிடம் எத்தனை?")','"கற்பனை செய்யுங்கள்…" — வசனம் விவரிக்கும் காட்சிக்குள் அழைத்துச் செல்வது','நேரடியாகப் பார்வையாளரிடம் கேள்வி (உதா: "இன்று நீங்கள் யாருக்காவது இதைச் செய்தீர்களா?")','ஒரு சொல்லுக்குள் மறைந்திருக்கும் பொருள் (உதா: "இந்த ஒரு அரபுச் சொல்லுக்குள் ஒரு ரகசியம்")','முரண் (உதா: "செல்வந்தன் தோற்றான், ஏழை வென்றான் — ஏன்?")','நம்பிக்கை தரும் hook (உதா: "எவ்வளவு பாவம் செய்திருந்தாலும் இந்த வசனம் உங்களுக்குத்தான்")','எச்சரிக்கை hook (அமைதியாக, பயமுறுத்தாமல்)','இயற்கை அத்தாட்சி (உதா: "பசுமையான புல் ஏன் காய்ந்து போகிறது?") — புத்தகம் சொல்வதை மட்டும்','வரலாற்றுச் சம்பவம் — புத்தகம் கூறும் இறங்கிய பின்னணி இருந்தால் மட்டும்','முடிவில்லா வாக்கியம் (உதா: "இந்த வசனத்தின் கடைசி சொல்தான் எல்லாவற்றையும் மாற்றுகிறது…")','"நீங்கள் கவனிக்காத ஒன்று" — வசனத்தில் உள்ள சிறிய விவரம்','அன்றாட வாழ்க்கைத் தொடர்பு (உதா: "காலையில் எழுந்ததும் முதலில் என்ன செய்கிறீர்கள்?")','மறுமை நாளின் ஒரு கணம் — வசனம் சொல்லும் காட்சி மட்டும்','ஒப்பீடு (உதா: "இவ்வுலகம் vs மறுமை — எது நீடிக்கும்?")','ஒரு சவால் (உதா: "இந்த ஒரு பழக்கத்தை 7 நாள் செய்து பாருங்கள்")','அல்லாஹ்வின் ஒரு பெயர்/பண்பை மையமாக்கிய கேள்வி'];
+let TFH=0;setTimeout(()=>kget('tfHook').then(v=>{TFH=v||0}).catch(()=>{}),500);
+function hookPlan(){const k=TFH,n=8,L=[];for(let i=0;i<n;i++)L.push(`பகுதி ${i+1}: ${TF_HOOKS[(k+i)%TF_HOOKS.length]}`);TFH=(k+n)%TF_HOOKS.length;kset('tfHook',TFH);
+ return 'HOOK STYLES (ஒவ்வொரு பகுதிக்கும் வேறு வகை HOOK — இந்த வரிசையில்; உங்கள் சொந்த வார்த்தைகளில், அந்தப் பகுதியின் தஃப்ஸீர் புத்தகம் சொல்வதை மட்டும் வைத்து; பொய்யோ மிகைப்படுத்தலோ கூடாது):\n'+L.join('\n')}
 let QARI_ID='Alafasy_128kbps';const qariInfo=()=>QARI.find(q=>q[0]===QARI_ID)||QARI[0];
 const qariCredit=()=>QARI_ID==='ai'?'':`ஓதல்: ${qariInfo()[2]} (everyayah.com)`;
 const p3=n=>String(n).padStart(3,'0');
