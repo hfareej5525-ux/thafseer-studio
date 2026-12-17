@@ -1087,6 +1087,73 @@ function pubTexts(P,S){const name=surahName(P),r=rangeTxt(P),tot=P.surah&&Q.coun
   fb:`${P.hook}\n\n${P.caption||''}\n${P.ask?'💬 '+P.ask+'\n':''}📖 ${name} ${ay} · பகுதி ${P.part}/${S.total}\n🤲 உங்கள் குடும்ப WhatsApp group-க்கு அனுப்புங்கள் — நல்லதைக் காட்டுவதும் நன்மையே.\n${LINKS.yt?'▶ YouTube-இல் எல்லாப் பகுதிகளும்: '+LINKS.yt+'\n':''}ஆதாரம்: ${P.source||''}${qariCredit()?'\n'+qariCredit():''}\n\n${tags} #reels`,
   pin:pinText(P,S),ytTitle:`${title} #shorts`.slice(0,100),
   ytDesc:`${P.hook}\n${P.caption||''}\n\n📖 ${name} (Surah ${P.surah?SURAH[P.surah-1]:''}) ${ay}${tot?' / '+tot:''} · பகுதி ${P.part}/${S.total}\n${P.next?'அடுத்த பகுதி: '+P.next+'\n':''}${P.ask?'💬 '+P.ask+'\n':''}🤲 பயனுள்ளதாக இருந்தால் ஒருவருக்காவது அனுப்புங்கள் — நல்லதைக் காட்டுவதும் நன்மையே.\n${LINKS.fb?'📘 Facebook: '+LINKS.fb+'\n':''}${LINKS.yt?'🔔 எல்லாப் பகுதிகளும்: '+LINKS.yt+'\n':''}ஆதாரம்: ${P.source||''}\nஅரபு உரை: Tanzil Quran Text (tanzil.net)${qariCredit()?'\n'+qariCredit():''}\n\n${tags} #shorts`}}
+/* ☁ CloudPub: send finished videos + their publish plan to GitHub (branch "inbox" of the autopilot repo).
+   The "3 Publish inbox" workflow there uploads them to YouTube + Facebook at the planned times — no laptop needed. */
+const CloudPub = {
+  cfg() { try { return JSON.parse(localStorage.getItem('cloudpub') || 'null') } catch (e) { return null } },
+  ok() { const c = this.cfg(); return !!(c && c.token && c.repo) },
+  setup() {
+    const c = this.cfg() || { repo: 'hfareej5525-ux/channels-autopilot', token: '' };
+    const repo = prompt('GitHub repo (owner/name):', c.repo); if (!repo) return false;
+    const token = prompt('GitHub token (github_pat_…) — Contents: Read and write, இந்த repo மட்டும்.\nஇந்தச் சாதனத்தில் மட்டும் சேமிக்கப்படும்:', ''); if (!token) return false;
+    try { localStorage.setItem('cloudpub', JSON.stringify({ repo: repo.trim(), token: token.trim() })) } catch (e) { alert('சேமிக்க முடியவில்லை: ' + e.message); return false }
+    return true;
+  },
+  forget() { try { localStorage.removeItem('cloudpub') } catch (e) {} },
+  async api(path, opt) {
+    const c = this.cfg();
+    for (let a = 0; ; a++) {
+      const r = await fetch('https://api.github.com/repos/' + c.repo + path, Object.assign({}, opt, {
+        headers: { Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' }
+      }));
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) return j;
+      if (r.status === 404 && /\/git\/ref\//.test(path)) return null;
+      if ((r.status >= 500 || r.status === 429) && a < 3) { await new Promise(z => setTimeout(z, 4000 * (a + 1))); continue }
+      const e = new Error((r.status === 401 ? 'GitHub token தவறு அல்லது காலாவதி (☁ அமைப்பு-இல் மாற்றுங்கள்)' : r.status === 403 || r.status === 404 ? 'இந்த token-க்கு repo அனுமதி இல்லை (Contents: Read and write)' : 'GitHub ' + r.status) + (j.message ? ' — ' + j.message : ''));
+      e.status = r.status; throw e;
+    }
+  },
+  b64(blob) { return new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = () => no(fr.error); fr.readAsDataURL(blob) }) },
+  /* plan = {channel, batch, items:[{file, publish_at, youtube:{…}, facebook:{…}}]}; files = {file name: Blob} */
+  async send(plan, files, say) {
+    say = say || (() => {});
+    const id = plan.channel + '_' + new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + '_' + Math.random().toString(36).slice(2, 6);
+    const CH = 30 * 1024 * 1024, tree = [];
+    const total = Object.values(files).reduce((a, b) => a + b.size, 0); let sent = 0;
+    for (const [name, blob] of Object.entries(files)) {
+      const n = Math.max(1, Math.ceil(blob.size / CH));
+      for (let k = 0; k < n; k++) {
+        const part = blob.slice(k * CH, Math.min(blob.size, (k + 1) * CH));
+        say(`☁ அனுப்புகிறது ${Math.round(100 * sent / Math.max(1, total))}% — ${name}`);
+        const b = await this.api('/git/blobs', { method: 'POST', body: JSON.stringify({ content: await this.b64(part), encoding: 'base64' }) });
+        tree.push({ path: `inbox/${id}/${name}.part${String(k).padStart(3, '0')}`, mode: '100644', type: 'blob', sha: b.sha });
+        sent += part.size;
+      }
+    }
+    const pb = await this.api('/git/blobs', { method: 'POST', body: JSON.stringify({ content: JSON.stringify(plan, null, 2), encoding: 'utf-8' }) });
+    tree.push({ path: `inbox/${id}/publish_plan.json`, mode: '100644', type: 'blob', sha: pb.sha });
+    for (let a = 0; a < 6; a++) {
+      const ref = await this.api('/git/ref/heads/inbox');
+      const head = ref && ref.object && ref.object.sha;
+      const base = head ? (await this.api('/git/commits/' + head)).tree.sha : null;
+      const t = await this.api('/git/trees', { method: 'POST', body: JSON.stringify(Object.assign({ tree }, base ? { base_tree: base } : {})) });
+      const c = await this.api('/git/commits', { method: 'POST', body: JSON.stringify({ message: 'publish ' + id, tree: t.sha, parents: head ? [head] : [] }) });
+      try {
+        if (head) await this.api('/git/refs/heads/inbox', { method: 'PATCH', body: JSON.stringify({ sha: c.sha, force: false }) });
+        else await this.api('/git/refs', { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/inbox', sha: c.sha }) });
+        say('☁ அனுப்பப்பட்டது ✓ — சில நிமிடங்களில் YouTube + Facebook-இல் schedule ஆகும். முடிவு GitHub அறிவிப்பாக வரும்.', 'ok');
+        return id;
+      } catch (e) { if (e.status !== 422 && e.status !== 409) throw e; await new Promise(z => setTimeout(z, 1500)) }
+    }
+    throw new Error('GitHub busy — மீண்டும் முயலுங்கள்');
+  },
+  durOf(blob) {
+    return new Promise(ok => { const v = document.createElement('video'); v.preload = 'metadata'; const u = URL.createObjectURL(blob);
+      v.onloadedmetadata = () => { URL.revokeObjectURL(u); ok(isFinite(v.duration) ? v.duration : 0) }; v.onerror = () => ok(0); v.src = u; setTimeout(() => ok(0), 8000) });
+  }
+};
+
 /* one card per finished video: the video + everything to paste, together */
 function packCard(P,S,v,name,coverBlob){const T=pubTexts(P,S),st=el('span',{class:'mut'},''),file=new File([v.blob],name,{type:v.blob.type});
  const box=(lbl,val)=>el('div',{style:'margin-top:8px'},el('div',{class:'row'},el('b',{},lbl),el('button',{class:'btn',on:{click:()=>copy(val)}},'📋 Copy')),el('div',{class:'copybox'},val));
@@ -1094,9 +1161,21 @@ function packCard(P,S,v,name,coverBlob){const T=pubTexts(P,S),st=el('span',{clas
  const saveAll=async()=>{if(await saveFile(name,v.blob,st)){FLOW.saved[P.part]=true;await saveFlow();refreshFlow();
   await saveFile(name.replace(/\.[a-z0-9]+$/,'')+' - caption.txt',new Blob([`FACEBOOK CAPTION\n================\n${T.fb}\n\nPINNED COMMENT\n==============\n${T.pin}\n\nYOUTUBE TITLE\n=============\n${T.ytTitle}\n\nYOUTUBE DESCRIPTION\n===================\n${T.ytDesc}\n`],{type:'text/plain'}),st);
   if(coverBlob)await saveFile(name.replace(/\.[a-z0-9]+$/,'')+' - cover.png',coverBlob,st);st.textContent=' ✓ video + caption + cover சேமிக்கப்பட்டன'}};
+ const cst=el('div',{class:'mut',style:'margin-top:6px'},CloudPub.ok()?'':'☁ முதல் முறை: GitHub token கேட்கும் (வழிகாட்டி: SETUP_TA.md → F).');
+ const cloud=async()=>{if(!CloudPub.ok()&&!CloudPub.setup())return;cb.disabled=true;
+  try{const dur=await CloudPub.durOf(v.blob),sc=FLOW.sched||{};let at=null;
+   if(sc.start){const [y,m,d]=sc.start.split('-').map(Number),[hh,mm]=(sc.time||'18:30').split(':').map(Number);const t=new Date(Date.UTC(y,m-1,d+P.part-1,hh,mm)-330*60000);if(t-Date.now()>30*60000)at=t.toISOString()}
+   const plan={schema:'channels.publish_plan/v1',channel:'4_Islamic_Phone',channel_name:'தஃப்ஸீர் தமிழ் | Thafseer Tamil',batch:`S${P.surah||0}_${P.range?P.range.a+'-'+P.range.b:''}_P${P.part}`,timezone:'Asia/Colombo',created:new Date().toISOString(),
+    items:[{no:P.part,format:'short',file:name,publish_at:at,youtube:{title:T.ytTitle,description:T.ytDesc,tags:[...new Set(['ThafseerTamil','QuranTamil','Tafsir',...(P.tags||[])])].slice(0,15),made_for_kids:false,category:'Education',playlist:`${T.name} — தஃப்ஸீர்`,pinned_comment:T.pin},facebook:{type:dur>90?'video':'reel',caption:T.fb}}]};
+   await CloudPub.send(plan,{[name]:v.blob},t=>{cst.textContent=t});FLOW.pub[P.part]=true;await saveFlow();refreshFlow();
+   cst.textContent=`☁ பகுதி ${P.part} அனுப்பப்பட்டது ✓ — ${at?new Date(at).toLocaleString('ta-LK',{timeZone:'Asia/Colombo',dateStyle:'medium',timeStyle:'short'}):'அடுத்த காலி நேரத்தில்'} YouTube + Facebook. முடிவு GitHub அறிவிப்பாக வரும்.`}
+  catch(e){cst.textContent='⚠ '+e.message;cb.disabled=false}};
+ const cb=el('button',{class:'btn pri',on:{click:cloud}},'☁ Publish (YouTube + Facebook)');
+ const reset=el('button',{class:'btn',title:'GitHub token மாற்ற',on:{click:()=>{if(CloudPub.setup())cst.textContent='☁ token மாற்றப்பட்டது ✓'}}},'⚙');
  return el('div',{class:'card',style:'border:2px solid var(--gold)'},el('h3',{style:'margin:0;color:var(--gold)'},`🎬 பகுதி ${P.part} — ${P.title||''}`),
   el('div',{class:'mut'},`${name} · ${(v.blob.size/1048576).toFixed(1)} MB`),
-  el('div',{class:'row'},el('button',{class:'btn pri',on:{click:share}},'📤 Facebook-க்கு Share'),el('button',{class:'btn',on:{click:saveAll}},'⬇ எல்லாம் சேமி (video + caption + cover)'),st),
+  el('div',{class:'row'},cb,reset),cst,
+  el('div',{class:'row'},el('button',{class:'btn',on:{click:share}},'📤 Facebook-க்கு Share'),el('button',{class:'btn',on:{click:saveAll}},'⬇ எல்லாம் சேமி (video + caption + cover)'),st),
   box('📘 Facebook caption (hashtags உட்பட)',T.fb),box('📌 Pinned comment',T.pin),
   el('details',{},el('summary',{class:'mut'},'▶ YouTube-க்கு (பின்னர்)'),box('YouTube Title',T.ytTitle),box('YouTube Description',T.ytDesc)))}
 function renderPub(){const box=$('#pub');box.textContent='';const P=CUR.P,S=CUR.S;if(!P)return;
